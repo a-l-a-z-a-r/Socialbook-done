@@ -1,5 +1,7 @@
 # SocialBook architecture
 
+> Visual overview: see [architecture diagrams](architecture-diagram.md) for the big picture and a diagram of each part.
+
 SocialBook is a reading community: reviews and comments, shelves and recommendations, booklists, follows and notifications. This page is the map of the system. Details live in [API contracts](api.md), [Keycloak and authentication](keycloak.md), [database ownership](database.md) and [deployment](deployment.md).
 
 ## At a glance
