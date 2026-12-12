@@ -2,6 +2,8 @@
 
 SocialBook is a reading community: reviews and comments, shelves and recommendations, booklists, follows and notifications. This page is the map of the system. Details live in [API contracts](api.md), [Keycloak and authentication](keycloak.md), [database ownership](database.md) and [deployment](deployment.md).
 
+Two interactive pages open in a browser: [request flows](architecture/request-flows.html) (what happens on the cluster when a user clicks something) and [the backend split](architecture/split-microservices.html) (one project and image per service, and the flow of a change from push to rollout).
+
 ## At a glance
 
 | Concern | Choice |
