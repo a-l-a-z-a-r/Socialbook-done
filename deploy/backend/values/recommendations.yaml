@@ -1,6 +1,6 @@
 image:
   repository: alazar111/socialbook-recommendations
-  tag: latest
+  tag: 6a04a7033c2563b3a201cf8518d5a8f84f87fd44
 
 replicaCount: 1
 
