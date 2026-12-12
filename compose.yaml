@@ -53,6 +53,7 @@ services:
       <<: *api-env
       MONGODB_DB: reviews
       APP_ENTRY: dist/apps/reviews/main.js
+      INTERNAL_API_KEY: local-dev-internal
   users:
     <<: *api
     environment:
@@ -86,6 +87,32 @@ services:
       MONGODB_DB: notifications
       APP_ENTRY: dist/apps/notifications/main.js
       INTERNAL_API_KEY: local-dev-internal
+  recommendations:
+    <<: *api
+    environment:
+      <<: *api-env
+      MONGODB_DB: recommendations
+      APP_ENTRY: dist/apps/recommendations/main.js
+      REVIEWS_SERVICE_URL: http://reviews:5000
+      INTERNAL_API_KEY: local-dev-internal
+  email-worker:
+    <<: *api
+    environment:
+      <<: *api-env
+      MONGODB_DB: email
+      APP_ENTRY: dist/apps/email-worker/main.js
+      KEYCLOAK_ADMIN_CLIENT_ID: socialbook-admin
+      KEYCLOAK_ADMIN_CLIENT_SECRET: local-dev-service-account
+      APP_URL: http://localhost:5173
+      # Local only: Mailpit catches every message (UI: http://localhost:8025).
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      SMTP_REQUIRE_TLS: "false"
+      MAIL_FROM: SocialBook <noreply@socialbook.local>
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports: ["127.0.0.1:8025:8025"]
   frontend:
     build:
       context: ./apps/frontend
@@ -99,6 +126,8 @@ services:
       social: { condition: service_healthy }
       booklists: { condition: service_healthy }
       notifications: { condition: service_healthy }
+      recommendations: { condition: service_healthy }
+      email-worker: { condition: service_healthy }
     ports: ["127.0.0.1:5173:80"]
 
 volumes:

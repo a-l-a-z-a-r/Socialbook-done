@@ -15,6 +15,8 @@ import {
 import { AppService } from '../../app.service';
 import { usernameFromPayload } from '../../auth/current-user';
 import { KeycloakAuthGuard } from '../../auth/keycloak.guard';
+import { InternalApiGuard } from '../../auth/internal-api.guard';
+import { ReviewsService } from '../../reviews/reviews.service';
 import { QueueService } from '../../queue/queue.service';
 import type { BookSort } from '../../reviews/reviews.service';
 import {
@@ -34,7 +36,27 @@ export class ReviewsController {
   constructor(
     private readonly appService: AppService,
     private readonly queueService: QueueService,
+    private readonly reviewsService: ReviewsService,
   ) {}
+
+  /**
+   * Cluster-internal (not routed by the ingress): pages through every rating so
+   * the recommendations service can rebuild its own copy of the data.
+   */
+  @UseGuards(InternalApiGuard)
+  @Get('internal/ratings')
+  async listRatings(@Query('after') after?: string) {
+    const rows = await this.reviewsService.listRatings(after, 1000);
+    const ratings = rows.map((row) => ({
+      id: String(row._id),
+      user: row.user,
+      book: row.book,
+      genre: row.genre,
+      rating: row.rating,
+      created_at: row.created_at,
+    }));
+    return { ratings, next: ratings.length === 1000 ? ratings[ratings.length - 1].id : null };
+  }
 
   @ApiBearerAuth()
   @ApiUnauthorizedResponse({ description: 'Missing, invalid or expired access token' })

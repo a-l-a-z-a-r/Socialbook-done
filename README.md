@@ -1,6 +1,6 @@
 # SocialBook
 
-A reading community: book reviews and comments, a personal shelf and recommendations, public/private booklists, follows and notifications. Built for M7011E *Design of Dynamic Web Systems* as five NestJS microservices with a React frontend, MongoDB, RabbitMQ and Keycloak, deployed to Kubernetes with Helm and Argo CD.
+A reading community: book reviews and comments, a personal shelf, "readers like you" recommendations, public/private booklists, follows, in-app and opt-in e-mail notifications. Built for M7011E *Design of Dynamic Web Systems* as seven NestJS microservices with a React frontend, MongoDB, RabbitMQ and Keycloak, deployed to Kubernetes with Helm and Argo CD.
 
 **Course report:** kept in a separate private repository (`Socialbook-Report`) shared with the team and the instructors. It covers architecture, CI/CD, security, monitoring, the database schema and the REQ1–27 checklist.
 
@@ -13,6 +13,8 @@ A reading community: book reviews and comments, a personal shelf and recommendat
 | social | follows | `apps/backend/src/apps/social` |
 | booklists | booklists and items | `apps/backend/src/apps/booklists` |
 | notifications | inbox (RabbitMQ consumer) | `apps/backend/src/apps/notifications` |
+| recommendations | "readers like you" collaborative filtering | `apps/backend/src/apps/recommendations` |
+| email-worker | opt-in notification e-mails over SMTP | `apps/backend/src/apps/email-worker` |
 | frontend | React SPA + Nginx | `apps/frontend` |
 
 ## Run locally
@@ -24,14 +26,14 @@ docker compose up --build --wait --wait-timeout 240
 node scripts/smoke-compose.mjs
 ```
 
-Open <http://localhost:5173>, create an account and sign in with Keycloak (admin console: <http://localhost:8081>, `local-admin` / `local-dev-keycloak`; local only).
+Open <http://localhost:5173>, create an account and sign in with Keycloak. Locally every notification e-mail is caught by Mailpit at <http://localhost:8025> (admin console: <http://localhost:8081>, `local-admin` / `local-dev-keycloak`; local only).
 
 Backend only: `cd apps/backend && npm ci && npm run build && npm test`. Frontend build: `cd apps/frontend && npm ci && npm run build`.
 
 ## Repository layout
 
 ```
-apps/backend    NestJS monorepo: one codebase, five service entry points, Jest tests
+apps/backend    NestJS monorepo: one codebase, seven service entry points, Jest tests
 apps/frontend   React + Vite SPA, Nginx config, runtime Keycloak config
 deploy/         Helm charts (backend, frontend, data, keycloak, ingress, prometheus,
                 grafana, transport-security) and Argo CD applications
@@ -44,4 +46,4 @@ scripts/        Compose smoke test
 
 - [Architecture](docs/architecture.md) · [Keycloak and authentication](docs/keycloak.md) · [API contracts](docs/api.md)
 - [Database](docs/database.md) · [Performance](docs/performance.md) · [Deployment and certificates](docs/deployment.md) · [Hetzner evidence](docs/hetzner.md)
-- [Security, privacy and ethics](docs/privacy.md) · [Proposal](docs/proposal.md)
+- [Security, privacy and ethics](docs/privacy.md) · [E-mail notifications](docs/email.md) · [Proposal](docs/proposal.md)

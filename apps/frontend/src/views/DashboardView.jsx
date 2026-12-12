@@ -1,5 +1,6 @@
 import BookCover from '../components/BookCover';
 import Icon from '../components/Icon';
+import ReadersLikeYou from '../components/ReadersLikeYou';
 import { Alert, Avatar, Card, EmptyState, Spinner, Stars } from '../components/ui';
 import { formatRelative, keyFor, statusLabel } from '../lib/format';
 
@@ -183,6 +184,7 @@ const DashboardView = ({
   hasMore,
   loadingMore,
   onLoadMore,
+  getToken,
 }) => {
   const isRecommendations = feedSource === 'recommendations';
   const savedCount = booklists.reduce((total, list) => total + (list.totalItems || 0), 0);
@@ -231,6 +233,8 @@ const DashboardView = ({
       )}
 
       {!query && shelfBooks.length > 0 && <Shelf books={shelfBooks} navigate={navigate} />}
+
+      {!query && <ReadersLikeYou getToken={getToken} navigate={navigate} />}
 
       <Card
         title={isRecommendations ? 'Recommended for you' : 'Latest activity'}

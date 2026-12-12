@@ -1,7 +1,8 @@
+import EmailNotificationsCard from '../components/EmailNotificationsCard';
 import Icon from '../components/Icon';
 import { Alert, Avatar, Card, EmptyState, Field, Spinner } from '../components/ui';
 
-const ProfileView = ({ username, state, booklists, isOwn, imageForm, onImageChange, onImageSave, imageState, navigate }) => {
+const ProfileView = ({ username, state, booklists, isOwn, imageForm, onImageChange, onImageSave, imageState, navigate, getToken }) => {
   if (state.loading) {
     return (
       <Card>
@@ -93,6 +94,8 @@ const ProfileView = ({ username, state, booklists, isOwn, imageForm, onImageChan
           </Card>
         )}
       </div>
+
+      {isOwn && <EmailNotificationsCard getToken={getToken} email={data.email} />}
     </div>
   );
 };

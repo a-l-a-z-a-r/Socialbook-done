@@ -113,6 +113,60 @@ spec:
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
+  name: socialbook-recommendations
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
+    targetRevision: main
+    path: deploy/backend/chart
+    helm:
+      releaseName: socialbook-recommendations
+      valueFiles: [../values/recommendations.yaml]
+      valuesObject:
+        env:
+          # The live Keycloak realm on this node (see docs/keycloak.md).
+          KEYCLOAK_REALM: Userenter
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: socialbook
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions: [CreateNamespace=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: socialbook-email-worker
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
+    targetRevision: main
+    path: deploy/backend/chart
+    helm:
+      releaseName: socialbook-email-worker
+      valueFiles: [../values/email-worker.yaml]
+      valuesObject:
+        env:
+          # The live Keycloak realm on this node (see docs/keycloak.md).
+          KEYCLOAK_REALM: Userenter
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: socialbook
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions: [CreateNamespace=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
   name: socialbook-booklists
   namespace: argocd
 spec:

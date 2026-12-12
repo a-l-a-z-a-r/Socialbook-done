@@ -54,7 +54,7 @@ if (!frontend.ok || !(await frontend.text()).includes('Socialbook')) {
 }
 
 await until(() => fetch(issuer + '/realms/socialbook/.well-known/openid-configuration'), (response) => response.ok);
-for (const service of ['reviews', 'users', 'social', 'notifications', 'booklists']) {
+for (const service of ['reviews', 'users', 'social', 'notifications', 'booklists', 'suggestions', 'email-preferences']) {
   await request('/api/' + service + '/health');
 }
 
@@ -91,4 +91,33 @@ if (friends.filter(({ friendId }) => friendId === author.username).length !== 1)
 const friendLists = await request('/api/friends/' + author.username + '/booklists', { token: commenter.token });
 if (!Array.isArray(friendLists.booklists)) throw new Error('Social could not read public booklists');
 
-console.log('SocialBook frontend, five API services, identity, persistence, event delivery and internal calls passed');
+// Recommendations: the commenter rates the same book the same way, so the
+// author's other book should be suggested to them ("readers like you").
+const mailpit = process.env.MAILPIT_URL || 'http://localhost:8025';
+await request('/api/reviews', {
+  method: 'POST', token: author.token,
+  data: { book: 'Second book ' + suffix, rating: 5, review: 'Also great', genre: 'Mystery', status: 'finished' },
+});
+await request('/api/reviews', {
+  method: 'POST', token: commenter.token,
+  data: { book: review.book, rating: 5, review: 'Agree', genre: 'Mystery', status: 'finished' },
+});
+await until(
+  () => request('/api/suggestions', { token: commenter.token }),
+  ({ suggestions }) => suggestions.some(({ book }) => book === 'Second book ' + suffix),
+  30000,
+);
+
+// E-mail: nothing is sent until the author opts in; after that a comment
+// reaches the author's inbox (Mailpit stands in for Gmail locally).
+await request('/api/email-preferences', { method: 'PUT', token: author.token, data: { enabled: true } });
+await request('/api/reviews/' + review.id + '/comments', {
+  method: 'POST', token: commenter.token, data: { message: 'A second comment, by e-mail' },
+});
+await until(
+  async () => (await fetch(mailpit + '/api/v1/search?query=' + encodeURIComponent('to:' + author.username + '@example.test'))).json(),
+  ({ messages }) => messages?.length === 1,
+  30000,
+);
+
+console.log('SocialBook frontend, seven API services, identity, persistence, event delivery and internal calls passed');

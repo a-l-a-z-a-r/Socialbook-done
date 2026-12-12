@@ -150,7 +150,7 @@ export class AppService {
     });
 
     try {
-      await this.queueService.publishReviewCreated(this.toFeedItem(created));
+      await this.queueService.publishReviewCreated(this.toReviewCreatedEvent(created));
     } catch (err) {
       console.warn('RabbitMQ publish failed:', err);
     }
@@ -192,7 +192,7 @@ export class AppService {
     const created = await this.reviewsService.create(payload);
 
     try {
-      await this.queueService.publishReviewCreated(this.toFeedItem(created));
+      await this.queueService.publishReviewCreated(this.toReviewCreatedEvent(created));
     } catch (err) {
       console.warn('RabbitMQ publish failed:', err);
     }
@@ -209,6 +209,13 @@ export class AppService {
 
   health() {
     return { status: 'ok', time: new Date().toISOString(), build: this.buildTag };
+  }
+
+  /** review.created event: the feed item plus the genre the recommendations service needs. */
+  private toReviewCreatedEvent(review: Review) {
+    const event: Record<string, unknown> = { ...this.toFeedItem(review), genre: review.genre };
+    Object.keys(event).forEach((key) => event[key] === undefined && delete event[key]);
+    return event;
   }
 
   private toFeedItem(review: Review): FeedItem {

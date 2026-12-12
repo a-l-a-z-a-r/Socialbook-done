@@ -152,3 +152,9 @@ export class AdminUserStatusDto {
   @IsBoolean()
   enabled!: boolean;
 }
+
+export class EmailPreferenceDto {
+  @ApiProperty({ description: 'true = e-mail me my notifications (opt-in)' })
+  @IsBoolean()
+  enabled!: boolean;
+}

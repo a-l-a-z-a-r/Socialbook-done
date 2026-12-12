@@ -86,7 +86,7 @@ This works because Keycloak is started with a fixed full `--hostname` URL, so it
 
 ## Configuration reference
 
-### APIs (all five services)
+### APIs (all seven services)
 
 | Variable | Required | Meaning |
 | --- | --- | --- |

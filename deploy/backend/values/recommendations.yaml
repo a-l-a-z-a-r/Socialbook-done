@@ -1,0 +1,14 @@
+image:
+  repository: alazar111/socialbook-recommendations
+  tag: latest
+
+replicaCount: 1
+
+env:
+  MONGODB_DB: recommendations
+  KEYCLOAK_URL: https://keycloak.204-168-223-99.nip.io
+  # One-time backfill of ratings that existed before this service started.
+  REVIEWS_SERVICE_URL: http://socialbook-reviews:5000
+secretEnv:
+  RABBITMQ_URL: { name: socialbook-data, key: RABBITMQ_URL }
+  INTERNAL_API_KEY: { name: socialbook-data, key: INTERNAL_API_KEY }

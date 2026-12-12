@@ -61,3 +61,10 @@ data:
               severity: warning
             annotations:
               summary: "Slow response time in {{ `{{ $labels.service }}` }}"
+          - alert: EmailDeliveryFailing
+            expr: sum(rate(email_notifications_total{result="error"}[15m])) > 0
+            for: 15m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Notification e-mails are failing (SMTP or Keycloak lookups); check the email-worker logs"

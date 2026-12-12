@@ -10,6 +10,7 @@ import {
 } from 'prom-client';
 import { readKeycloakConfig } from '../auth/keycloak-config';
 import { getAllowedCorsOrigins } from '../config/cors-origins';
+import { appMetricsRegistry } from '../metrics/app-metrics';
 
 type SwaggerConfig = {
   title: string;
@@ -84,7 +85,7 @@ export function applyCommonAppMiddleware(
 
   app.getHttpAdapter().get('/metrics', async (_req: Request, res: Response) => {
     res.setHeader('Content-Type', registry.contentType);
-    res.send(await registry.metrics());
+    res.send((await registry.metrics()) + '\n' + (await appMetricsRegistry.metrics()));
   });
 
   const swaggerDoc = new DocumentBuilder()

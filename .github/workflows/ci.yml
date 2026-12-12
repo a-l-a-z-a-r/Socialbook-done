@@ -45,7 +45,7 @@ jobs:
           for chart in data frontend ingress keycloak prometheus grafana transport-security; do
             helm lint "deploy/$chart"
           done
-          for service in reviews users social notifications booklists; do
+          for service in reviews users social notifications booklists recommendations email-worker; do
             helm lint deploy/backend/chart -f "deploy/backend/values/$service.yaml"
           done
 

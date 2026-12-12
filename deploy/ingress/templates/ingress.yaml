@@ -202,6 +202,34 @@ spec:
                 name: {{ .Values.services.booklists }}
                 port:
                   number: {{ .Values.ports.api }}
+          - path: /api/suggestions
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.services.recommendations }}
+                port:
+                  number: {{ .Values.ports.api }}
+          - path: /api/docs/recommendations
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.services.recommendations }}
+                port:
+                  number: {{ .Values.ports.api }}
+          - path: /api/email-preferences
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.services.emailWorker }}
+                port:
+                  number: {{ .Values.ports.api }}
+          - path: /api/docs/email-worker
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.services.emailWorker }}
+                port:
+                  number: {{ .Values.ports.api }}
           - path: /
             pathType: Prefix
             backend:

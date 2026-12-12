@@ -16,7 +16,9 @@ ENV REVIEWS_UPSTREAM=reviews:5000 \
     USERS_UPSTREAM=users:5000 \
     SOCIAL_UPSTREAM=social:5000 \
     NOTIFICATIONS_UPSTREAM=notifications:5000 \
-    BOOKLISTS_UPSTREAM=booklists:5000
+    BOOKLISTS_UPSTREAM=booklists:5000 \
+    RECOMMENDATIONS_UPSTREAM=recommendations:5000 \
+    EMAIL_WORKER_UPSTREAM=email-worker:5000
 
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=builder /app/dist /usr/share/nginx/html

@@ -937,6 +937,7 @@ const App = () => {
           onImageSave={handleProfileImageSave}
           imageState={profileImageState}
           navigate={navigate}
+          getToken={getActiveToken}
         />
       ),
     };
@@ -977,6 +978,7 @@ const App = () => {
       body: (
         <DashboardView
           navigate={navigate}
+          getToken={getActiveToken}
           booklists={booklists}
           profile={profile}
           feed={feed}

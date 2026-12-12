@@ -22,4 +22,6 @@ env:
   SOCIAL_UPSTREAM: socialbook-social:5000
   NOTIFICATIONS_UPSTREAM: socialbook-notifications:5000
   BOOKLISTS_UPSTREAM: socialbook-booklists:5000
+  RECOMMENDATIONS_UPSTREAM: socialbook-recommendations:5000
+  EMAIL_WORKER_UPSTREAM: socialbook-email-worker:5000
 

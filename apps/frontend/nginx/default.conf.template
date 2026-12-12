@@ -130,6 +130,34 @@ server {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     }
 
+    location /api/suggestions {
+        proxy_pass http://${RECOMMENDATIONS_UPSTREAM}/api/suggestions;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    location /api/email-preferences {
+        proxy_pass http://${EMAIL_WORKER_UPSTREAM}/api/email-preferences;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    location /api/docs/recommendations {
+        proxy_pass http://${RECOMMENDATIONS_UPSTREAM}/api/docs/recommendations;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    location /api/docs/email-worker {
+        proxy_pass http://${EMAIL_WORKER_UPSTREAM}/api/docs/email-worker;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
     location /api/docs/reviews {
         proxy_pass http://${REVIEWS_UPSTREAM}/api/docs/reviews;
         proxy_set_header Host $host;

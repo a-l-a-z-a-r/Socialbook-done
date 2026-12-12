@@ -9,13 +9,13 @@ docker compose up --build --wait --wait-timeout 240
 node scripts/smoke-compose.mjs
 ```
 
-Open [the local frontend](http://localhost:5173). Create an account and use **Sign in with Keycloak**. Compose starts all five APIs, MongoDB, RabbitMQ, and a disposable Keycloak realm. The browser uses its local Keycloak address. The API retrieves identity keys over the Compose network. Local credentials and HTTP are for the isolated demo.
+Open [the local frontend](http://localhost:5173). Create an account and use **Sign in with Keycloak**. Compose starts all seven APIs, MongoDB, RabbitMQ, a disposable Keycloak realm and Mailpit (catches every e-mail; UI at http://localhost:8025). The browser uses its local Keycloak address. The API retrieves identity keys over the Compose network. Local credentials and HTTP are for the isolated demo.
 
 For the reliability demo, create a review as one account, stop the local broker with `docker compose stop rabbitmq`, and comment as a different account. Start the broker with `docker compose start rabbitmq`. Verify one notification appears for the review author, and repeat after restarting the Notifications API.
 
 ## Kubernetes and Argo CD
 
-The [Argo CD root app](../deploy/argocd/bootstrap-app.yaml) tracks the [application definitions](../deploy/argocd). They deploy the five APIs, MongoDB and RabbitMQ, React and Nginx, Keycloak and PostgreSQL, ingress, Prometheus, and Grafana. The repository currently targets the existing SocialBook IP-derived hosts. Update [the ingress values](../deploy/ingress/values.yaml), [Keycloak values](../deploy/keycloak/values.yaml), [frontend values](../deploy/frontend/values.yaml), and the [per-service API values](../deploy/backend/values) together when changing domains.
+The [Argo CD root app](../deploy/argocd/bootstrap-app.yaml) tracks the [application definitions](../deploy/argocd). They deploy the seven APIs, MongoDB and RabbitMQ, React and Nginx, Keycloak and PostgreSQL, ingress, Prometheus, and Grafana. The repository currently targets the existing SocialBook IP-derived hosts. Update [the ingress values](../deploy/ingress/values.yaml), [Keycloak values](../deploy/keycloak/values.yaml), [frontend values](../deploy/frontend/values.yaml), and the [per-service API values](../deploy/backend/values) together when changing domains.
 
 ### Provision the environment
 
@@ -56,7 +56,7 @@ The default ingress configuration terminates TLS at the edge. For encryption bet
 
 ### Observe and verify
 
-- Open Prometheus locally with `kubectl -n monitoring port-forward svc/socialbook-prometheus 9090:9090`. In **Targets**, confirm all five API services are scraped and labelled appropriately.
+- Open Prometheus locally with `kubectl -n monitoring port-forward svc/socialbook-prometheus 9090:9090`. In **Targets**, confirm all seven API services are scraped and labelled appropriately.
 - Open Grafana locally with `kubectl -n monitoring port-forward svc/socialbook-grafana 3000:3000`. Load the SocialBook dashboard, generate traffic, and inspect request rate, p95 and 5xx metrics.
 - Exercise signup and PKCE login, a review and a comment, the user's shelf, and the recipient's notification page. Verify the app and Keycloak certificates from outside the cluster.
 - Run the [load test](performance.md) and record results with the deployed resources and revision. Save the Actions run, Argo application health, and Grafana screenshots as course evidence.

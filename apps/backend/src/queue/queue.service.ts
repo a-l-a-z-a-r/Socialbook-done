@@ -15,9 +15,19 @@ const schemas = {
 
 export type EventTopic = keyof typeof schemas;
 
-type EventHandler = (
+export type EventHandler = (
   topic: EventTopic, id: string, payload: Record<string, unknown>,
-) => Promise<void>;
+) => Promise<unknown>;
+
+/** A service-owned queue: each consumer gets its own copy of the events it binds. */
+export type ConsumerQueue = {
+  queue: string;
+  deadLetterQueue: string;
+  topics: EventTopic[];
+  /** Messages older than this are dead-lettered unread (stale e-mails are pointless). */
+  messageTtlMs?: number;
+  prefetch?: number;
+};
 
 @Injectable()
 export class QueueService implements OnModuleDestroy {
@@ -57,7 +67,33 @@ export class QueueService implements OnModuleDestroy {
     const channel = await this.getChannel();
     await channel.prefetch(10);
     await channel.consume(notificationsQueue, (message: ConsumeMessage | null) => {
-      if (message) void this.handleMessage(channel, message, handler);
+      if (message) void this.handleMessage(channel, message, handler, ['review.commented', 'booklist.updated']);
+    });
+    return new Promise<void>((resolve) => channel.once('close', resolve));
+  }
+
+  /**
+   * Declares a durable queue (plus its dead-letter queue), binds it to the
+   * given topics on the shared exchange and consumes it until the channel
+   * closes. Used by the recommendations service and the e-mail worker.
+   */
+  async startConsumer(options: ConsumerQueue, handler: EventHandler) {
+    const channel = await this.getChannel();
+    await channel.assertQueue(options.deadLetterQueue, { durable: true });
+    await channel.assertQueue(options.queue, {
+      durable: true,
+      arguments: {
+        'x-dead-letter-exchange': '',
+        'x-dead-letter-routing-key': options.deadLetterQueue,
+        ...(options.messageTtlMs ? { 'x-message-ttl': options.messageTtlMs } : {}),
+      },
+    });
+    for (const topic of options.topics) {
+      await channel.bindQueue(options.queue, exchange, topic);
+    }
+    await channel.prefetch(options.prefetch ?? 10);
+    await channel.consume(options.queue, (message: ConsumeMessage | null) => {
+      if (message) void this.handleMessage(channel, message, handler, options.topics);
     });
     return new Promise<void>((resolve) => channel.once('close', resolve));
   }
@@ -119,12 +155,14 @@ export class QueueService implements OnModuleDestroy {
     }
   }
 
-  private async handleMessage(channel: Channel, message: ConsumeMessage, handler: EventHandler) {
-    const topic = message.fields.routingKey;
+  private async handleMessage(
+    channel: Channel, message: ConsumeMessage, handler: EventHandler, topics: EventTopic[],
+  ) {
+    const topic = message.fields.routingKey as EventTopic;
     const id = message.properties.messageId;
     let payload: Record<string, unknown>;
     try {
-      if (topic !== 'review.commented' && topic !== 'booklist.updated') throw new Error('Unexpected topic');
+      if (!topics.includes(topic)) throw new Error('Unexpected topic');
       payload = JSON.parse(message.content.toString());
       if (!id || !validateAgainstSchema(schemas[topic], payload).valid) throw new Error('Invalid event');
     } catch {

@@ -9,3 +9,5 @@ env:
   KEYCLOAK_URL: https://keycloak.204-168-223-99.nip.io
 secretEnv:
   RABBITMQ_URL: { name: socialbook-data, key: RABBITMQ_URL }
+  # Guards GET /api/internal/ratings (used by the recommendations backfill).
+  INTERNAL_API_KEY: { name: socialbook-data, key: INTERNAL_API_KEY }

@@ -11,6 +11,8 @@ All public application routes are under `/api`. JSON request bodies on the APIs 
 | Social | `/api/docs/social` | `/api/docs/social-json` |
 | Notifications | `/api/docs/notifications` | `/api/docs/notifications-json` |
 | Booklists | `/api/docs/booklists` | `/api/docs/booklists-json` |
+| Recommendations | `/api/docs/recommendations` | `/api/docs/recommendations-json` |
+| E-mail worker | `/api/docs/email-worker` | `/api/docs/email-worker-json` |
 
 Every API has `GET /api/health` on its own port and a service-specific health alias at `/api/<service>/health`. Prometheus metrics use the internal `GET /metrics`.
 
@@ -31,9 +33,11 @@ Every API has `GET /api/health` on its own port and a service-specific health al
 | Social | `GET /friends`, `POST /friends`, `GET /friends/{friendId}/booklists` | Signed-in reader. Add a follow using `friendId`; following someone again is a no-op that returns the existing follow. Booklist lookup returns public lists or 503 if Booklists is unavailable. |
 | Notifications | `GET /notifications`, `POST /notifications/{notificationId}/read` | Signed-in recipient. Returns up to 50 entries. Another reader's notification returns 404 on a mark-read request. |
 | Booklists | `GET /booklists?search=<text>`, `GET /booklists/{ownerId}`, `GET /booklists/{listId}/items` | Public content can be viewed anonymously. Signed-in owners can read private lists and items. Unlisted items can be viewed with their list ID. |
+| Recommendations | `GET /suggestions?limit=6` | Signed-in reader. Limit 1–20 (400 otherwise). Returns `strategy` (`collaborative` or `popular`), `basedOn` (`ratedBooks`, `similarReaders`) and `suggestions` (`book`, `genre`, `predictedRating`, `supporters`, `reason`). |
+| E-mail worker | `GET /email-preferences`, `PUT /email-preferences` | Signed-in reader, own preference only. PUT takes boolean `enabled`. Both return `enabled`, `updatedAt` and `deliveryAvailable` (false when SMTP is not configured). Default is off. |
 | Booklists | `POST /booklists`, `POST /booklists/{listId}/items`, `DELETE /booklists/{listId}` | Signed-in owner. Create with `name`, optional `description`, `visibility`, `coverUrl`. Add an item using `bookId`, optional `notes` and `position`. |
 
-Internal routes (`GET /internal/followers/{username}` on Social, `GET /internal/booklists/public/{ownerId}` on Booklists, `POST /internal/notifications` on Notifications) require `Authorization: Bearer <INTERNAL_API_KEY>` and return 403 otherwise. The Booklists lookup returns only public lists. None of these internal routes are exposed by the application ingress or frontend gateway.
+Internal routes (`GET /internal/followers/{username}` on Social, `GET /internal/booklists/public/{ownerId}` on Booklists, `POST /internal/notifications` on Notifications, `GET /internal/ratings?after=<id>` on Reviews, 1000 ratings per page) require `Authorization: Bearer <INTERNAL_API_KEY>` and return 403 otherwise. The Booklists lookup returns only public lists. None of these internal routes are exposed by the application ingress or frontend gateway.
 
 ## RabbitMQ
 
@@ -41,9 +45,15 @@ The durable topic exchange is `socialbook.events`. Producers validate [JSON sche
 
 | Routing key | Producer | Consumer and result |
 | --- | --- | --- |
-| `review.commented` | Reviews outbox relay | Notifications creates a generic notification for the review author or parent comment author. Stable message ID is the comment ID. |
-| `booklist.updated` | Booklists | Notifications creates a follower notification for a public list update. |
-| `review.created` | Reviews | Available for subscribers. The feed reads from MongoDB. |
+| `review.commented` | Reviews outbox relay | Notifications creates a generic notification for the review author or parent comment author. The e-mail worker e-mails the recipient if they opted in. Stable message ID is the comment ID. |
+| `booklist.updated` | Booklists | Notifications creates a follower notification for a public list update. The e-mail worker e-mails opted-in followers. |
+| `review.created` | Reviews | Recommendations stores the rating (user, book, stars, genre) in its own database. The feed reads from MongoDB. |
 | `import.requested` | Reviews | Durable import request queue. Processing catalog imports requires a worker. |
 
-The notification queue is `socialbook.notification-delivery`. Malformed events, and events whose processing fails twice, are routed to `socialbook.notification-dead-letter`.
+| Queue | Bound keys | Dead-letter queue |
+| --- | --- | --- |
+| `socialbook.notification-delivery` | `review.commented`, `booklist.updated` | `socialbook.notification-dead-letter` |
+| `socialbook.email-delivery` (message TTL 24 h, prefetch 5) | `review.commented`, `booklist.updated` | `socialbook.email-dead-letter` |
+| `socialbook.recommendations` | `review.created` | `socialbook.recommendations-dead-letter` |
+
+Malformed events, and events whose processing fails twice, are routed to the queue's dead-letter queue. Each consumer has its own queue, so one slow consumer never holds back another.

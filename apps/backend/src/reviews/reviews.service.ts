@@ -54,6 +54,20 @@ export class ReviewsService {
       .exec();
   }
 
+  /** Compact (user, book, genre, rating) rows for the recommendations backfill. */
+  async listRatings(afterId?: string, limit = 1000) {
+    if (afterId && !isObjectIdOrHexString(afterId)) {
+      throw new BadRequestException('Invalid cursor');
+    }
+    const filter = afterId ? { _id: { $gt: new Types.ObjectId(afterId) } } : {};
+    return this.reviewModel.find(filter)
+      .sort({ _id: 1 })
+      .limit(limit)
+      .select('user book genre rating created_at')
+      .lean()
+      .exec();
+  }
+
   async findReadingActivity(user: string): Promise<Review[]> {
     return this.reviewModel.find({ user })
       .sort({ created_at: -1 })

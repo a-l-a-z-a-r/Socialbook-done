@@ -39,6 +39,10 @@
       "type": "string",
       "format": "date-time"
     },
+    "genre": {
+      "type": "string",
+      "minLength": 1
+    },
     "coverUrl": {
       "type": "string",
       "minLength": 1

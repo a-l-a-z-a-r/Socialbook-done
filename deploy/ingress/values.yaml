@@ -12,6 +12,8 @@ services:
   social: socialbook-social
   notifications: socialbook-notifications
   booklists: socialbook-booklists
+  recommendations: socialbook-recommendations
+  emailWorker: socialbook-email-worker
   frontend: socialbook-frontend
 
 ports:

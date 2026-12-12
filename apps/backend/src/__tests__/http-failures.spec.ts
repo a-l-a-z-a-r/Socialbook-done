@@ -19,6 +19,13 @@ import { FriendsService } from '../friends/friends.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ProfilesService } from '../profiles/profiles.service';
 import { QueueService } from '../queue/queue.service';
+import { ReviewsService } from '../reviews/reviews.service';
+import { RecommendationsController } from '../apps/recommendations/recommendations.controller';
+import { RecommendationsService } from '../recommendations/recommendations.service';
+import { EmailWorkerController } from '../apps/email-worker/email-worker.controller';
+import { EmailPreferencesService } from '../email/email-preferences.service';
+import { EmailWorker } from '../email/email-worker.service';
+import { MailerService } from '../email/mailer.service';
 
 describe('HTTP failures across the five APIs', () => {
   let app: INestApplication;
@@ -50,6 +57,16 @@ describe('HTTP failures across the five APIs', () => {
       findByOwner: jest.fn().mockResolvedValue([{ name: 'Private list' }]),
     } },
     { provide: NotificationsService, useValue: { markRead: jest.fn().mockResolvedValue(null) } },
+    { provide: ReviewsService, useValue: { listRatings: jest.fn().mockResolvedValue([]) } },
+    { provide: RecommendationsService, useValue: {
+      suggestionsFor: jest.fn().mockResolvedValue({ strategy: 'popular', basedOn: {}, suggestions: [] }),
+    } },
+    { provide: EmailPreferencesService, useValue: {
+      get: jest.fn().mockResolvedValue({ enabled: false, updatedAt: null }),
+      set: jest.fn().mockImplementation((_user, enabled) => Promise.resolve({ enabled, updatedAt: null })),
+    } },
+    { provide: EmailWorker, useValue: { running: false } },
+    { provide: MailerService, useValue: { configured: false } },
   ];
 
   beforeAll(async () => {
@@ -79,7 +96,10 @@ describe('HTTP failures across the five APIs', () => {
       .sign(privateKey);
 
     const moduleRef = await Test.createTestingModule({
-      controllers: [ReviewsController, UsersController, SocialController, NotificationsController, BooklistsController],
+      controllers: [
+        ReviewsController, UsersController, SocialController, NotificationsController, BooklistsController,
+        RecommendationsController, EmailWorkerController,
+      ],
       providers,
     }).compile();
     app = moduleRef.createNestApplication({ logger: false });
@@ -125,6 +145,13 @@ describe('HTTP failures across the five APIs', () => {
     ['Booklists returns 404 for a list owned by someone else', 'DELETE', '/booklists/missing', 404, true],
     ['Booklists hides private items', 'GET', '/booklists/private-list/items', 404, false],
     ['Booklists keeps the public-list lookup internal', 'GET', '/internal/booklists/public/reader', 403, false],
+    ['Reviews keeps the ratings export internal', 'GET', '/internal/ratings', 403, false],
+    ['Recommendations requires authentication', 'GET', '/suggestions', 401, false],
+    ['Recommendations rejects an oversized limit', 'GET', '/suggestions?limit=50', 400, true],
+    ['Recommendations rejects a non-numeric limit', 'GET', '/suggestions?limit=many', 400, true],
+    ['E-mail preferences require authentication', 'GET', '/email-preferences', 401, false],
+    ['E-mail preferences reject a non-boolean consent', 'PUT', '/email-preferences', 400, true, { enabled: 'yes' }],
+    ['E-mail preferences reject unknown fields', 'PUT', '/email-preferences', 400, true, { enabled: true, email: 'x@y.z' }],
     ['Users maps a Keycloak conflict without leaking its body', 'POST', '/signup', 409, false, {
       username: 'reader', password: 'secret-pass', firstName: 'R', lastName: 'D', email: 'r@example.com',
     }],
@@ -172,6 +199,24 @@ describe('HTTP failures across the five APIs', () => {
     const owner = await fetch(url, { headers: { authorization: 'Bearer ' + token } });
     expect(await owner.json()).toEqual({ booklists: [{ name: 'Private list' }] });
   });
+
+  it('serves suggestions and stores consent for the signed-in reader', async () => {
+    const auth = { authorization: 'Bearer ' + token };
+    const suggestions = await fetch(base + '/api/suggestions?limit=3', { headers: auth });
+    expect(suggestions.status).toBe(200);
+    expect(await suggestions.json()).toMatchObject({ strategy: 'popular' });
+    const consent = await fetch(base + '/api/email-preferences', {
+      method: 'PUT', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify({ enabled: true }),
+    });
+    expect(await consent.json()).toEqual({ enabled: true, updatedAt: null, deliveryAvailable: false });
+  });
+
+  it.each([['suggestions', 'recommendations'], ['email-preferences', 'email-worker']])(
+    'reports /api/%s/health as %s', async (path, service) => {
+      const response = await fetch(base + '/api/' + path + '/health');
+      expect(await response.json()).toMatchObject({ status: 'ok', service });
+    },
+  );
 
   it.each(['reviews', 'users', 'social', 'notifications', 'booklists'])('reports %s healthy', async (service) => {
     const response = await fetch(base + '/api/' + service + '/health');

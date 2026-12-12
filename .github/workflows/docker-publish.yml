@@ -83,6 +83,26 @@ jobs:
             ${{ env.REGISTRY_USER }}/socialbook-booklists:${{ env.BUILD_SHA }}
             ${{ env.REGISTRY_USER }}/socialbook-booklists:latest
 
+      - name: Build and push recommendations
+        uses: docker/build-push-action@v6
+        with:
+          context: ./apps/backend
+          build-args: APP_ENTRY=dist/apps/recommendations/main.js
+          push: true
+          tags: |
+            ${{ env.REGISTRY_USER }}/socialbook-recommendations:${{ env.BUILD_SHA }}
+            ${{ env.REGISTRY_USER }}/socialbook-recommendations:latest
+
+      - name: Build and push email-worker
+        uses: docker/build-push-action@v6
+        with:
+          context: ./apps/backend
+          build-args: APP_ENTRY=dist/apps/email-worker/main.js
+          push: true
+          tags: |
+            ${{ env.REGISTRY_USER }}/socialbook-email-worker:${{ env.BUILD_SHA }}
+            ${{ env.REGISTRY_USER }}/socialbook-email-worker:latest
+
       - name: Build and push frontend
         uses: docker/build-push-action@v6
         with:
@@ -107,6 +127,8 @@ jobs:
               "deploy/backend/values/social.yaml": "socialbook-social",
               "deploy/backend/values/notifications.yaml": "socialbook-notifications",
               "deploy/backend/values/booklists.yaml": "socialbook-booklists",
+              "deploy/backend/values/recommendations.yaml": "socialbook-recommendations",
+              "deploy/backend/values/email-worker.yaml": "socialbook-email-worker",
               "deploy/frontend/values.yaml": "socialbook-frontend",
           }
 
