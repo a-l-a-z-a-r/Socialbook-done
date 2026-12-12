@@ -1,6 +1,6 @@
 # E-mail notifications
 
-The e-mail worker (`apps/backend/src/apps/email-worker`) sends a short e-mail when someone comments on your review, replies to your comment or updates a booklist you follow, **if you turned e-mail on in your profile**. It is the same event as the in-app notification, delivered by a second, independent consumer.
+The e-mail worker (`apps/backend/services/email-worker`) sends a short e-mail when someone comments on your review, replies to your comment or updates a booklist you follow, **if you turned e-mail on in your profile**. It is the same event as the in-app notification, delivered by a second, independent consumer.
 
 ## How it works
 

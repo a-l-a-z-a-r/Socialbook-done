@@ -6,15 +6,15 @@ A reading community: book reviews and comments, a personal shelf, "readers like 
 
 ## Services
 
-| Service | Responsibility | Entry point |
+| Service | Responsibility | Code (own package.json, Dockerfile, tests) |
 | --- | --- | --- |
-| reviews | feed, shelf, recommendations, reviews, comments | `apps/backend/src/apps/reviews` |
-| users | signup, profiles, search, moderation | `apps/backend/src/apps/users` |
-| social | follows | `apps/backend/src/apps/social` |
-| booklists | booklists and items | `apps/backend/src/apps/booklists` |
-| notifications | inbox (RabbitMQ consumer) | `apps/backend/src/apps/notifications` |
-| recommendations | "readers like you" collaborative filtering | `apps/backend/src/apps/recommendations` |
-| email-worker | opt-in notification e-mails over SMTP | `apps/backend/src/apps/email-worker` |
+| reviews | feed, shelf, recommendations, reviews, comments | `apps/backend/services/reviews` |
+| users | signup, profiles, search, moderation | `apps/backend/services/users` |
+| social | follows | `apps/backend/services/social` |
+| booklists | booklists and items | `apps/backend/services/booklists` |
+| notifications | inbox (RabbitMQ consumer) | `apps/backend/services/notifications` |
+| recommendations | "readers like you" collaborative filtering | `apps/backend/services/recommendations` |
+| email-worker | opt-in notification e-mails over SMTP | `apps/backend/services/email-worker` |
 | frontend | React SPA + Nginx | `apps/frontend` |
 
 ## Run locally
@@ -28,12 +28,15 @@ node scripts/smoke-compose.mjs
 
 Open <http://localhost:5173>, create an account and sign in with Keycloak. Locally every notification e-mail is caught by Mailpit at <http://localhost:8025> (admin console: <http://localhost:8081>, `local-admin` / `local-dev-keycloak`; local only).
 
-Backend only: `cd apps/backend && npm ci && npm run build && npm test`. Frontend build: `cd apps/frontend && npm ci && npm run build`.
+Backend: build the shared library once (`cd apps/backend/libs/common && npm ci && npm run build`), then work on one service at a time (`cd apps/backend/services/reviews && npm ci && npm run build && npm test`). See [apps/backend/README.md](apps/backend/README.md). Frontend build: `cd apps/frontend && npm ci && npm run build`.
 
 ## Repository layout
 
 ```
-apps/backend    NestJS monorepo: one codebase, seven service entry points, Jest tests
+apps/backend/services/<name>   one NestJS microservice each: own code, package.json,
+                               Dockerfile, tests and CI job
+apps/backend/libs/common       @socialbook/common: shared auth guards, bootstrap,
+                               RabbitMQ client and event contracts
 apps/frontend   React + Vite SPA, Nginx config, runtime Keycloak config
 deploy/         Helm charts (backend, frontend, data, keycloak, ingress, prometheus,
                 grafana, transport-security) and Argo CD applications

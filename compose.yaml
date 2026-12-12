@@ -1,8 +1,8 @@
 name: socialbook
 
+# Shared runtime settings only. Every service builds its own image from its
+# own Dockerfile (apps/backend/services/<name>/Dockerfile).
 x-api: &api
-  image: socialbook-api:local
-  pull_policy: never
   depends_on:
     mongo:
       condition: service_healthy
@@ -48,59 +48,79 @@ services:
       - keycloak-data:/opt/keycloak/data
   reviews:
     <<: *api
-    build: ./apps/backend
+    image: socialbook-reviews:local
+    build:
+      context: ./apps/backend
+      dockerfile: services/reviews/Dockerfile
     environment:
       <<: *api-env
       MONGODB_DB: reviews
-      APP_ENTRY: dist/apps/reviews/main.js
       INTERNAL_API_KEY: local-dev-internal
   users:
     <<: *api
+    image: socialbook-users:local
+    build:
+      context: ./apps/backend
+      dockerfile: services/users/Dockerfile
     environment:
       <<: *api-env
       MONGODB_DB: users
-      APP_ENTRY: dist/apps/users/main.js
       KEYCLOAK_ADMIN_CLIENT_ID: socialbook-admin
       KEYCLOAK_ADMIN_CLIENT_SECRET: local-dev-service-account
       # Local only: POST /api/login (password grant) is used by scripts/smoke-compose.mjs.
       ENABLE_PASSWORD_LOGIN: "true"
   social:
     <<: *api
+    image: socialbook-social:local
+    build:
+      context: ./apps/backend
+      dockerfile: services/social/Dockerfile
     environment:
       <<: *api-env
       MONGODB_DB: social
-      APP_ENTRY: dist/apps/social/main.js
       BOOKLISTS_SERVICE_URL: http://booklists:5000
       INTERNAL_API_KEY: local-dev-internal
   booklists:
     <<: *api
+    image: socialbook-booklists:local
+    build:
+      context: ./apps/backend
+      dockerfile: services/booklists/Dockerfile
     environment:
       <<: *api-env
       MONGODB_DB: booklists
-      APP_ENTRY: dist/apps/booklists/main.js
       SOCIAL_SERVICE_URL: http://social:5000
       INTERNAL_API_KEY: local-dev-internal
   notifications:
     <<: *api
+    image: socialbook-notifications:local
+    build:
+      context: ./apps/backend
+      dockerfile: services/notifications/Dockerfile
     environment:
       <<: *api-env
       MONGODB_DB: notifications
-      APP_ENTRY: dist/apps/notifications/main.js
       INTERNAL_API_KEY: local-dev-internal
   recommendations:
     <<: *api
+    image: socialbook-recommendations:local
+    build:
+      context: ./apps/backend
+      dockerfile: services/recommendations/Dockerfile
     environment:
       <<: *api-env
       MONGODB_DB: recommendations
-      APP_ENTRY: dist/apps/recommendations/main.js
       REVIEWS_SERVICE_URL: http://reviews:5000
       INTERNAL_API_KEY: local-dev-internal
   email-worker:
     <<: *api
+    image: socialbook-email-worker:local
+    build:
+      context: ./apps/backend
+      dockerfile: services/email-worker/Dockerfile
     environment:
       <<: *api-env
       MONGODB_DB: email
-      APP_ENTRY: dist/apps/email-worker/main.js
       KEYCLOAK_ADMIN_CLIENT_ID: socialbook-admin
       KEYCLOAK_ADMIN_CLIENT_SECRET: local-dev-service-account
       APP_URL: http://localhost:5173

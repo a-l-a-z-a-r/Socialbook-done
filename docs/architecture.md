@@ -7,7 +7,7 @@ SocialBook is a reading community: reviews and comments, shelves and recommendat
 | Concern | Choice |
 | --- | --- |
 | Frontend | React 18 + Vite single-page app, served by Nginx (`apps/frontend`) |
-| Backend | One NestJS 10 codebase (`apps/backend`) built into **seven services**, one per bounded context |
+| Backend | **Seven NestJS 10 microservices** (`apps/backend/services/*`), each with its own code, dependencies, Dockerfile, image and CI job, plus a small shared library (`apps/backend/libs/common`) |
 | Identity | Keycloak (OIDC, Authorization Code + PKCE), PostgreSQL-backed in Kubernetes |
 | Data | MongoDB, one logical database per service |
 | Messaging | RabbitMQ topic exchange `socialbook.events`, outbox relay, idempotent consumer, dead-letter queue |
@@ -16,35 +16,52 @@ SocialBook is a reading community: reviews and comments, shelves and recommendat
 
 ## Services
 
-All seven services share bootstrap code (`src/apps/app-bootstrap.ts`: `/api` prefix, validation, Mongo-operator sanitising, CORS, Prometheus metrics, Swagger) and listen on port 5000. A container runs one of them, selected by `APP_ENTRY` (for example `dist/apps/reviews/main.js`).
+Each service is a separate project under `apps/backend/services/<name>` and builds into its own image that contains only that service. They share no code by import: what all of them need (`/api` prefix, validation, Mongo-operator sanitising, CORS, Prometheus metrics, Swagger, the Keycloak guards, the RabbitMQ client and event contracts) lives in the internal library `@socialbook/common`, which each service installs as a dependency. All listen on port 5000.
 
-| Service | Entry module | Owns | Mongo DB | Publishes | Calls |
+| Service | Code | Owns | Mongo DB | Publishes | Calls |
 | --- | --- | --- | --- | --- | --- |
-| **reviews** | `src/apps/reviews` | feed, shelf, recommendations, reviews, books, comments, import requests | `reviews` | `review.created`, `review.commented` (outbox), `import.requested` | — |
-| **users** | `src/apps/users` | signup, profiles, user search, moderation | `users` (profiles) | — | Keycloak Admin API (service account) |
-| **social** | `src/apps/social` | follows | `social` | — | booklists (internal) |
-| **booklists** | `src/apps/booklists` | booklists and items, visibility | `booklists` | `booklist.updated` | social (internal) |
-| **notifications** | `src/apps/notifications` | inbox | `notifications` | — | consumes `review.commented`, `booklist.updated` |
-| **recommendations** | `src/apps/recommendations` | "readers like you" suggestions (collaborative filtering) | `recommendations` (ratings copy) | — | consumes `review.created`; reviews (internal, one-time backfill) |
-| **email-worker** | `src/apps/email-worker` | opt-in notification e-mails, e-mail preferences | `email` (preferences, delivery receipts) | — | consumes `review.commented`, `booklist.updated`; Keycloak Admin API (address lookup); SMTP (Gmail) |
+| **reviews** | `services/reviews` | feed, shelf, recommendations, reviews, books, comments, import requests | `reviews` | `review.created`, `review.commented` (outbox), `import.requested` | — |
+| **users** | `services/users` | signup, profiles, user search, moderation | `users` (profiles) | — | Keycloak Admin API (service account) |
+| **social** | `services/social` | follows | `social` | — | booklists (internal) |
+| **booklists** | `services/booklists` | booklists and items, visibility | `booklists` | `booklist.updated` | social (internal) |
+| **notifications** | `services/notifications` | inbox | `notifications` | — | consumes `review.commented`, `booklist.updated` |
+| **recommendations** | `services/recommendations` | "readers like you" suggestions (collaborative filtering) | `recommendations` (ratings copy) | — | consumes `review.created`; reviews (internal, one-time backfill) |
+| **email-worker** | `services/email-worker` | opt-in notification e-mails, e-mail preferences | `email` (preferences, delivery receipts) | — | consumes `review.commented`, `booklist.updated`; Keycloak Admin API (address lookup); SMTP (Gmail) |
 
-### Code layout (`apps/backend/src`)
+### Code layout (`apps/backend`)
 
 ```
-apps/<service>/      Nest module, controller and main.ts per deployable service
-app-bootstrap.ts     shared HTTP setup (validation, metrics, Swagger, startup config checks)
-auth/                Keycloak: config, JWT guard, roles guard, admin + login clients,
-                     internal service-to-service guard
-reviews/ comments/ profiles/ friends/ booklists/ notifications/
-                     domain modules: Mongoose schema + service per aggregate
-recommendations/     ratings copy, collaborative filter, review.created consumer
-email/               mailer (SMTP), templates, preferences, e-mail worker
-metrics/             business metrics (recommendation latency, e-mails sent)
-queue/               RabbitMQ publisher/consumer with schema validation
-schema/              JSON-schema validator for events (../schemas)
+services/<name>/          one microservice = one independent project
+  package.json            only the dependencies this service uses
+  Dockerfile              builds an image with this service only
+  src/main.ts             starts the service
+  src/<name>.module.ts    composes its controllers and providers
+  src/<domain>/           Mongoose schemas + services it owns (e.g. reviews/, comments/)
+  test/                   its own Jest tests (unit + HTTP)
+libs/common/              @socialbook/common, the shared internal library
+  src/auth/               Keycloak JWT guard, internal-API guard, admin client
+  src/bootstrap/          /api prefix, validation, sanitising, CORS, metrics, Swagger
+  src/queue/              RabbitMQ client (separate entry point: @socialbook/common/queue)
+  src/schema/ schemas/    JSON-schema validator and the event contracts
+  src/testing/            test harness (fake Keycloak, app runner)
 ```
 
-Domain modules hold the logic; the `apps/*` modules only compose the controllers and providers each service needs. A service never opens another service's database: it uses an HTTP call or an event.
+| Service | Its own code | Extra dependencies |
+| --- | --- | --- |
+| reviews | reviews/, comments/, app.service, seed and benchmark scripts | amqplib |
+| users | auth/ (login, roles), profiles/ | none |
+| social | friends/, booklists HTTP client | none |
+| booklists | booklists/, followers HTTP client | amqplib |
+| notifications | notifications/, API schema for internal producers | amqplib |
+| recommendations | recommendations/ (ratings copy, collaborative filter), metrics | amqplib |
+| email-worker | email/ (mailer, templates, preferences, worker), metrics | amqplib, nodemailer |
+
+A service never imports another service's code and never opens another service's database: it uses an HTTP call or an event. Changing one service rebuilds and redeploys only that service. A change to `libs/common` is a change to every service's dependency, so CI rebuilds them all.
+
+### Build and release
+
+- **CI** (`.github/workflows/ci.yml`): builds and tests the library, then runs one job per *changed* service (install, build, test). Frontend, Helm lint and a Compose smoke test run alongside.
+- **Images** (`.github/workflows/docker-publish.yml`): each values file records the commit its image was built from. Only services whose folder (or the library) changed since then are rebuilt, tagged with the commit SHA, and pushed; only their tags are updated, so Argo CD rolls out only those Deployments.
 
 ## C4 system context
 

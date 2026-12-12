@@ -5,7 +5,7 @@
 | 1 | [SocialBook proposal](proposal.md) | Instructor approval record pending |
 | 2 | Per-reader shelf and genre recommendations, plus inbox polling | Backend tests and Compose demo |
 | 3 | React frontend | Vite build and Compose demo |
-| 4 | Five NestJS entry points under apps/backend/src/apps | TypeScript build and HTTP tests |
+| 4 | Seven independent NestJS services under apps/backend/services, each with its own Dockerfile | TypeScript build and HTTP tests |
 | 5 | Jest instruments backend source with a 50% minimum for lines, statements, branches and functions | CI backend job and local test output |
 | 6 | [CI](../.github/workflows/ci.yml) and [Argo CD](../deploy/argocd) | Argo CD synced the [Hetzner rollout](hetzner.md). GitHub Actions run evidence pending |
 | 7 | Five APIs covered by HTTP failure tests in http-failures.spec.ts | Local Jest and CI |

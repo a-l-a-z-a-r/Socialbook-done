@@ -7,19 +7,64 @@ on:
     branches: [main]
 
 jobs:
-  build-backend:
+  # Which backend services did this change touch? A change to the shared
+  # library counts for every service, because they all depend on it.
+  changes:
     runs-on: ubuntu-latest
+    outputs:
+      services: ${{ steps.filter.outputs.changes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            reviews: [apps/backend/services/reviews/**, apps/backend/libs/common/**]
+            users: [apps/backend/services/users/**, apps/backend/libs/common/**]
+            social: [apps/backend/services/social/**, apps/backend/libs/common/**]
+            booklists: [apps/backend/services/booklists/**, apps/backend/libs/common/**]
+            notifications: [apps/backend/services/notifications/**, apps/backend/libs/common/**]
+            recommendations: [apps/backend/services/recommendations/**, apps/backend/libs/common/**]
+            email-worker: [apps/backend/services/email-worker/**, apps/backend/libs/common/**]
+
+  common-lib:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/backend/libs/common
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
       - run: npm ci
-        working-directory: apps/backend
       - run: npm run build
-        working-directory: apps/backend
       - run: npm test
-        working-directory: apps/backend
+
+  # One independent job per changed service: install, build, test.
+  service:
+    needs: [changes, common-lib]
+    if: needs.changes.outputs.services != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.changes.outputs.services) }}
+    name: service (${{ matrix.service }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Build the shared library
+        working-directory: apps/backend/libs/common
+        run: npm ci && npm run build
+      - run: npm ci
+        working-directory: apps/backend/services/${{ matrix.service }}
+      - run: npm run build
+        working-directory: apps/backend/services/${{ matrix.service }}
+      - run: npm test
+        working-directory: apps/backend/services/${{ matrix.service }}
 
   build-frontend:
     runs-on: ubuntu-latest
@@ -51,14 +96,16 @@ jobs:
 
   smoke-compose:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
-    needs: [build-backend, build-frontend]
+    timeout-minutes: 15
+    needs: [common-lib, service, build-frontend]
+    # Run even when no service changed (the service matrix is then skipped).
+    if: ${{ !failure() && !cancelled() }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - run: docker compose up --build --wait --wait-timeout 240
+      - run: docker compose up --build --wait --wait-timeout 300
       - run: node scripts/smoke-compose.mjs
       - if: failure()
         run: docker compose logs --tail=80

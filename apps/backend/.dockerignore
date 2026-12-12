@@ -1,9 +1,8 @@
-.venv/
-env/
-venv/
-node_modules/
-dist/
-*.log
-__pycache__/
-*.py[cod]
-.pytest_cache/
+**/node_modules
+**/dist
+**/coverage
+**/test
+**/*.tsbuildinfo
+**/*.log
+**/.env
+**/.env.*

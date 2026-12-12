@@ -63,7 +63,7 @@ Tokens never appear in URLs. The OAuth cookies are httpOnly, `SameSite=Lax` and 
 
 ## Token validation in the APIs
 
-[`KeycloakAuthGuard`](../apps/backend/src/auth/keycloak.guard.ts) accepts a request only if the bearer token:
+[`KeycloakAuthGuard`](../apps/backend/libs/common/src/auth/keycloak.guard.ts) accepts a request only if the bearer token:
 
 1. is signed by a key from `${KEYCLOAK_BACKCHANNEL_URL or KEYCLOAK_URL}/realms/<realm>/protocol/openid-connect/certs`,
 2. has `iss` equal to `${KEYCLOAK_URL}/realms/<realm>`,
@@ -71,7 +71,7 @@ Tokens never appear in URLs. The OAuth cookies are httpOnly, `SameSite=Lax` and 
 4. has `typ: Bearer` (ID and refresh tokens are rejected),
 5. is not expired.
 
-The verified payload becomes `request.user`; the caller's username is `preferred_username` ([`auth/current-user.ts`](../apps/backend/src/auth/current-user.ts)).
+The verified payload becomes `request.user`; the caller's username is `preferred_username` ([`auth/current-user.ts`](../apps/backend/libs/common/src/auth/current-user.ts)).
 
 ### Public issuer vs backchannel
 

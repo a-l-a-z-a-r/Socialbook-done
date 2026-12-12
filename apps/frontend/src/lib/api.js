@@ -1,4 +1,4 @@
-// Must match ADMIN_ROLE in apps/backend/src/apps/users/users.controller.ts.
+// Must match ADMIN_ROLE in apps/backend/services/users/src/users.controller.ts.
 export const ADMIN_ROLES = ['admin'];
 
 const API_BASE = import.meta.env.VITE_API_BASE || '/api';

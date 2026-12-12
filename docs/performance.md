@@ -28,7 +28,7 @@ Throughput stopped growing after 20 concurrent clients while p95 continued to ri
 Run an isolated MongoDB instance and use a disposable database server. The script creates and deletes its own temporary benchmark database.
 
 ```powershell
-cd apps/backend
+cd apps/backend/services/reviews
 npm run build
 $env:BENCH_MONGO_URI = 'mongodb://127.0.0.1:27027'
 node scripts/benchmark-feed.cjs

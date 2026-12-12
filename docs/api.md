@@ -41,7 +41,7 @@ Internal routes (`GET /internal/followers/{username}` on Social, `GET /internal/
 
 ## RabbitMQ
 
-The durable topic exchange is `socialbook.events`. Producers validate [JSON schema contracts](../apps/backend/schemas/events) before publishing. The consumer checks the notification event payload and message ID before acknowledging.
+The durable topic exchange is `socialbook.events`. Producers validate [JSON schema contracts](../apps/backend/libs/common/schemas/events) before publishing. The consumer checks the notification event payload and message ID before acknowledging.
 
 | Routing key | Producer | Consumer and result |
 | --- | --- | --- |
