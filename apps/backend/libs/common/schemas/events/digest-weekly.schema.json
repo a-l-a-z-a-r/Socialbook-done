@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://socialbook.local/schemas/events/digest-weekly.schema.json",
+  "title": "WeeklyDigestEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["targetUser", "weekStart", "reviewCount", "topBooks"],
+  "properties": {
+    "targetUser": { "type": "string", "minLength": 1 },
+    "weekStart": { "type": "string", "format": "date" },
+    "reviewCount": { "type": "integer", "minimum": 0 },
+    "topBooks": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["book", "reviews", "averageRating"],
+        "properties": {
+          "book": { "type": "string", "minLength": 1 },
+          "reviews": { "type": "integer", "minimum": 1 },
+          "averageRating": { "type": "number", "minimum": 1, "maximum": 5 }
+        }
+      }
+    }
+  }
+}

@@ -4,7 +4,7 @@ declare module 'amqplib' {
   export type ConsumeMessage = {
     content: Buffer;
     fields: { routingKey: string; redelivered?: boolean };
-    properties: { messageId?: string };
+    properties: { messageId?: string; timestamp?: number };
   };
 
   const amqplib: any;

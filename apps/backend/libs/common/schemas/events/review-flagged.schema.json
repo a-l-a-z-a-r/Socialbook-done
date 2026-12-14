@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://socialbook.local/schemas/events/review-flagged.schema.json",
+  "title": "ReviewFlaggedEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["reviewId", "user", "source", "reasons", "flagged_at"],
+  "properties": {
+    "reviewId": { "type": "string", "minLength": 1 },
+    "commentId": { "type": "string", "minLength": 1 },
+    "user": { "type": "string", "minLength": 1 },
+    "source": { "type": "string", "enum": ["review", "comment"] },
+    "reasons": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "enum": ["blocked_word", "too_many_links", "shouting", "repeated_characters"] }
+    },
+    "flagged_at": { "type": "string", "format": "date-time" }
+  }
+}
