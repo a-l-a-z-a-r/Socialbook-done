@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SocialBook messaging services</title>
+<meta name="claude:search" content="An explainer of six event-driven SocialBook services built to show RabbitMQ, Prometheus and Grafana at work: import, feed fan-out, moderation, search indexing, cover thumbnails and a weekly digest. Pick an event and watch which queues and services it reaches, or break something and see which dashboard panels and alerts react. Dark navy page with an interactive flow diagram, a service table, alert rules and build notes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--deep:#071a2e;--ink:#fff;--mute:#a9bfd6;--soft:#dbe7f3;--sky:#8fd3ff;--pink:#ff5c8a;--ok:#7fe0b0;--warn:#ffc56b;--line:#2a4a6e;--box:#123b63}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(26px,3.5vw,52px) max(4vw,16px)}
+.alt{background:var(--deep)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:300;font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 12px}
+h2{font-weight:300;font-size:clamp(26px,3.2vw,36px);line-height:1.1;margin:0 0 12px}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:72ch}
+.lede{color:var(--mute);font-size:17px}.lede b{color:var(--ink)}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.88em;color:var(--sky);overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--deep);border-radius:12px;padding:14px 16px;margin:0;font:13.5px/1.5 ui-monospace,Consolas,monospace;color:var(--soft)}
+.alt pre{background:var(--bg)}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;margin-top:16px;font-size:15px}
+nav a{color:var(--sky);flex:none}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:22px 0 6px}
+@media(max-width:760px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fig1{background:var(--deep);border-radius:12px;padding:14px 16px}
+.fig1 b{display:block;font-size:clamp(28px,3.6vw,40px);font-weight:300;line-height:1.1;color:var(--sky)}
+.fig1 span{color:var(--mute);font-size:14.5px}
+.toggle{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.tl{color:var(--mute);font-size:14px;align-self:center;margin-right:4px}
+button{font:inherit;color:inherit;cursor:pointer}
+.toggle button{min-height:44px;padding:8px 16px;border-radius:22px;border:1px solid var(--line);background:var(--deep);font-size:15px}
+.toggle button[aria-pressed=true]{background:var(--sky);color:#06213b;border-color:var(--sky);font-weight:600}
+.toggle.fault button[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#2a0612}
+button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.fig{background:var(--deep);border-radius:14px;padding:10px;overflow-x:auto;margin:0}
+.fig svg{display:block;width:100%;min-width:820px;height:auto;font-family:"Hanken Grotesk",system-ui,sans-serif}
+.cap{color:var(--mute);font-size:15px;margin-top:10px}
+.cap b{color:var(--ink)}
+.steps{counter-reset:s;list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;font-size:15.5px;color:var(--soft)}
+.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--sky);color:#06213b;font-weight:700;display:grid;place-items:center;font-size:14px}
+.steps b{color:#fff}
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px;margin-top:14px}
+.panel{background:var(--bg);border-radius:12px;padding:12px 14px;border:1px solid var(--line)}
+.panel.hot{border-color:var(--pink)}
+.panel h3{font-size:15px;margin-bottom:8px;color:var(--soft)}
+.panel .v{font-size:28px;font-weight:300;line-height:1.1}
+.panel .n{color:var(--mute);font-size:14px}
+.panel.hot .v{color:var(--pink)}
+.spark{display:block;width:100%;height:40px;margin-top:6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--soft)}
+td:first-child{color:#fff;font-weight:600}
+.state{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.state div{background:var(--deep);border-radius:12px;padding:14px 16px;font-size:15px;color:var(--soft)}
+.state h3{color:var(--ok)}.state .todo h3{color:var(--warn)}
+.state ul{margin:6px 0 0;padding-left:18px}.state li{margin-bottom:5px}
+.qa details{background:var(--deep);border-radius:12px;padding:12px 16px;margin-bottom:8px}
+.qa summary{cursor:pointer;font-weight:600;min-height:28px}
+.qa p{color:var(--soft);font-size:15.5px;margin:8px 0 0}
+.copyrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.copy{min-height:36px;padding:4px 14px;border-radius:18px;border:1px solid var(--line);background:transparent;font-size:14px;color:var(--sky)}
+.foot{color:var(--mute);font-size:13px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:400}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<h1>One review lands in six queues: six new services show RabbitMQ, Prometheus and Grafana at work</h1>
+<p class="lede">SocialBook gained <b>six event-driven services</b>. Each reads its <b>own RabbitMQ queue</b>, bound to topics on the shared exchange <code>socialbook.events</code>. Each one shows a different messaging pattern: slow jobs with retries, fan-out, event chains, batching, competing consumers and a scheduled burst. <b>Prometheus</b> scrapes both RabbitMQ (depth, consumers and in-rate for each queue) and every consumer (handled, retried, dead-lettered, time waiting). The <b>Grafana</b> dashboard <i>Socialbook Messaging</i> puts both side by side.</p>
+<div class="figs">
+<div class="fig1"><b>13</b><span>backend services, up from 7</span></div>
+<div class="fig1"><b>6</b><span>queues that receive a copy of every <code>review.created</code></span></div>
+<div class="fig1"><b>29</b><span>panels on the new Grafana dashboard</span></div>
+<div class="fig1"><b>6</b><span>new alert rules for queues and consumers</span></div>
+</div>
+<nav class="scroll"><a href="#flow">Follow an event</a><a href="#break">Break something</a><a href="#services">The six services</a><a href="#built">How it was built</a><a href="#metrics">Metrics and alerts</a><a href="#status">Status</a><a href="#exam">Explaining it</a></nav>
+</div></header>
+
+<section class="band alt" id="flow"><div class="wrap">
+<h2>Pick an event and follow it through the broker</h2>
+<p class="lede">On the left, the services that publish. In the middle, the exchange and the queues it routes to. On the right, the consumers and what they write. Lit paths carry the chosen event. Dashed paths are events that a consumer publishes back onto the exchange.</p>
+<div class="toggle" role="group" aria-label="Event"><span class="tl">Event:</span>
+<button data-ev="review" aria-pressed="true">A review</button><button data-ev="spam" aria-pressed="false">A spam review</button><button data-ev="comment" aria-pressed="false">A comment</button><button data-ev="import" aria-pressed="false">An import request</button><button data-ev="digest" aria-pressed="false">Monday 08:00 UTC</button></div>
+<figure class="fig" style="margin:0"><svg id="flowsvg" viewBox="0 0 1100 560" role="img" aria-label="Flow diagram: publishers, the socialbook.events exchange, eleven queues and their consumers, lit for the chosen event"></svg></figure>
+<p class="cap" id="fcap"></p>
+<ol class="steps" id="fsteps"></ol>
+</div></section>
+
+<section class="band" id="break"><div class="wrap">
+<h2>Break something and watch the dashboard react</h2>
+<p class="lede">These are the panels of <i>Socialbook Messaging</i> and the Prometheus alerts, as they behave in each situation. Every scenario can be reproduced with the local stack; the commands are under <a href="#try" style="color:var(--sky)">Try it</a>.</p>
+<div class="toggle fault" role="group" aria-label="Situation"><span class="tl">Situation:</span>
+<button data-f="ok" aria-pressed="true">Normal traffic</button><button data-f="stop" aria-pressed="false">search-indexer stopped</button><button data-f="ol" aria-pressed="false">Open Library down</button><button data-f="scale" aria-pressed="false">3 thumbnailer pods</button><button data-f="burst" aria-pressed="false">Digest burst</button></div>
+<div class="panels" id="panels"></div>
+<p class="cap" id="bcap"></p>
+</div></section>
+
+<section class="band alt" id="services"><div class="wrap">
+<h2>The six services, and what each one demonstrates</h2>
+<table class="stack"><thead><tr><th>Service</th><th>Reads (prefetch)</th><th>Does</th><th>Shows</th><th>Key metric</th></tr></thead><tbody id="svc"></tbody></table>
+<p class="cap">Every queue has a dead-letter queue named <code>&lt;queue&gt;-dead-letter</code>. The two new events have JSON-schema contracts in <code>libs/common/schemas/events</code>: <code>review.flagged</code> (from moderation) and <code>digest.weekly</code> (from the digest scheduler). The e-mail worker now also consumes <code>digest.weekly</code>.</p>
+</div></section>
+
+<section class="band" id="built"><div class="wrap">
+<h2>How it was built</h2>
+<div class="two">
+<div>
+<h3>1. Shared rules in <code>@socialbook/common/queue</code></h3>
+<p>Every consumer gets the same behaviour from the library instead of copying it:</p>
+<ul class="steps" style="counter-reset:none;list-style:disc;padding-left:20px;display:block">
+<li style="display:list-item"><b>consumeForever()</b> consumes a queue and reconnects every 2 s while RabbitMQ is down.</li>
+<li style="display:list-item"><b>Ack only after the handler finishes.</b> If it throws, the message is requeued once after <code>retryDelayMs</code>; a second failure, or a message that breaks its schema, goes to the dead-letter queue.</li>
+<li style="display:list-item"><b>Four metrics for every message</b>: published, handled by result, handler time, and time waiting in the queue (each message now carries a publish <code>timestamp</code>).</li>
+<li style="display:list-item">The schema validator learned arrays, integers, dates and nested objects for the two new contracts.</li>
+</ul>
+<h3 style="margin-top:18px">2. Six projects from one template</h3>
+<p>Each service is its own project under <code>apps/backend/services/</code>, with its own <code>package.json</code>, Dockerfile, Mongo database, tests and CI job, like the seven before it. Handlers are idempotent: a unique index on the source event, an upsert, or a deterministic message ID such as <code>digest:&lt;week&gt;:&lt;reader&gt;</code>.</p>
+</div>
+<div>
+<h3>3. A race found and closed</h3>
+<p><code>review.flagged</code> is published only after moderation has read <code>review.created</code>, but feed-fanout and search-indexer read their own queues at their own pace. The flag could arrive first and find nothing to hide. Both services now <b>record the flag, write first and check afterwards</b>, so whichever event arrives second hides the review. A flagged <i>comment</i> leaves its review visible.</p>
+<h3 style="margin-top:18px">4. Wired into delivery</h3>
+<p>Helm values and Argo CD applications (both the cluster and the Hetzner node), ingress and nginx routes, CI path filters and Helm lint, and the image pipeline. RabbitMQ's pod now exposes <code>:15692/metrics/per-object</code> with scrape annotations. The dashboards and alert rules moved into plain files (<code>deploy/grafana/dashboards/*.json</code>, <code>deploy/prometheus/alerts.yml</code>), so Helm and the local Compose stack load the same ones.</p>
+<h3 style="margin-top:18px">5. Proved end to end</h3>
+<p>The Compose smoke test now also checks that a follower's timeline gets the review, that search finds it, and that a spam review is flagged and then disappears from both.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band alt" id="metrics"><div class="wrap">
+<h2>Two views of every queue: the broker's and the consumer's</h2>
+<div class="two">
+<div>
+<h3>From RabbitMQ (scraped on :15692)</h3>
+<table><tbody id="mq"></tbody></table>
+<h3 style="margin-top:18px">From every consumer (the shared library)</h3>
+<table><tbody id="mc"></tbody></table>
+</div>
+<div>
+<h3>Alerts (<code>deploy/prometheus/alerts.yml</code>)</h3>
+<table class="stack"><thead><tr><th>Alert</th><th>Fires when</th></tr></thead><tbody id="al"></tbody></table>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="status"><div class="wrap">
+<h2 id="stitle">Status</h2>
+<p class="lede" id="slede"></p>
+<div class="state" id="state"></div>
+<div style="margin-top:18px" id="try"><div class="copyrow"><h3 style="margin:0">Try it locally</h3><button class="copy" id="cp">Copy</button></div>
+<pre id="cmds">docker compose --profile monitoring up --build --wait --wait-timeout 600
+node scripts/smoke-compose.mjs         # one end-to-end pass
+node scripts/demo-traffic.mjs          # 3 minutes of reviews, spam, comments, imports
+# Grafana http://localhost:3000 (admin / local-dev-grafana) -> Socialbook Messaging
+# RabbitMQ http://localhost:15672 (socialbook / local-dev-rabbit)
+docker compose stop search-indexer     # backlog; start it again to watch it drain
+docker compose up -d --scale cover-thumbnailer=3   # competing consumers
+docker compose exec digest-scheduler wget -qO- --post-data= \
+  --header="Authorization: Bearer local-dev-internal" \
+  "http://127.0.0.1:5000/api/internal/digests/run?week=current&amp;force=true"   # digest burst</pre></div>
+</div></section>
+
+<section class="band alt qa" id="exam"><div class="wrap">
+<h2>Explaining it</h2>
+<div id="qa"></div>
+<p class="foot">Source: Socialbook-done, branch feature/messaging-services, December 2026: <code>apps/backend/services/*</code>, <code>apps/backend/libs/common/src/queue</code>, <code>deploy/grafana/dashboards</code>, <code>deploy/prometheus/alerts.yml</code>, <code>docs/messaging.md</code>. Dashboard figures in "Break something" show how the panels behave in each situation, not measured values.</p>
+</div></section>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- flow diagram ----------
+const PUB=[['reviews','reviews',120],['booklists','booklists',220],['moderation','moderation-worker',320],['digestp','digest-scheduler',420]];
+const Q=[
+ ['q-not','socialbook.notification-delivery','notifications',['review.commented','booklist.updated']],
+ ['q-mail','socialbook.email-delivery','email-worker',['review.commented','booklist.updated','digest.weekly']],
+ ['q-rec','socialbook.recommendations','recommendations',['review.created']],
+ ['q-imp','socialbook.import-jobs','import-worker',['import.requested']],
+ ['q-mod','socialbook.moderation','moderation-worker',['review.created','review.commented']],
+ ['q-feed','socialbook.feed-fanout','feed-fanout',['review.created','booklist.updated','review.flagged']],
+ ['q-srch','socialbook.search-index','search-indexer',['review.created','review.flagged']],
+ ['q-cov','socialbook.cover-thumbnails','cover-thumbnailer',['review.created']],
+ ['q-dig','socialbook.digest-tally','digest-scheduler',['review.created']]];
+const NEW=new Set(['import-worker','moderation-worker','feed-fanout','search-indexer','cover-thumbnailer','digest-scheduler']);
+const EV={
+ review:{topics:['review.created'],from:['reviews'],cap:'<b>One review, six copies.</b> The exchange routes <code>review.created</code> to every queue bound to it. Six consumers work on it independently: one being slow or down never delays the others.',
+  steps:['<b>reviews</b> stores the review, then publishes <code>review.created</code> on a confirm channel, with a message ID and a timestamp.',
+   '<b>socialbook.events</b> (topic exchange) copies it into six queues. In Grafana, <i>Broker throughput</i> shows <b>routed</b> well above <b>published</b>.',
+   '<b>recommendations</b> updates its ratings copy. <b>moderation-worker</b> checks the text: clean, so it publishes nothing.',
+   '<b>feed-fanout</b> asks social for the author\'s followers and writes one timeline line per follower. <b>search-indexer</b> buffers it and writes up to 25 reviews in one bulk write.',
+   '<b>cover-thumbnailer</b> downloads the cover and makes a 160 px WebP, one message at a time. <b>digest-scheduler</b> counts it towards this week\'s digest.',
+   'Each consumer acks only after its write. <i>Time waiting in RabbitMQ</i> and <i>Handler time</i> show the cost per queue.']},
+ spam:{topics:['review.created','review.flagged'],from:['reviews','moderation'],cap:'<b>An event chain.</b> moderation-worker\'s output, <code>review.flagged</code>, is the input of two other services. The order of the two events does not matter: whichever arrives second still hides the review.',
+  steps:['The review "Click here for free money" is published as <code>review.created</code>, like any other: six copies.',
+   '<b>moderation-worker</b> matches the rule <code>blocked_word</code>, stores a flag and publishes <code>review.flagged</code> with the ID <code>flag:&lt;event id&gt;</code>, so a redelivery cannot double it.',
+   'The exchange routes <code>review.flagged</code> to <b>socialbook.feed-fanout</b> and <b>socialbook.search-index</b>.',
+   '<b>feed-fanout</b> records the flag and hides the review in every timeline. <b>search-indexer</b> records it and deletes the document.',
+   'If the flag arrived before the review was written, the check after each write still finds the flag and hides it.',
+   'Grafana: <i>moderation verdicts</i> shows a <b>flagged</b> line, <i>rules fired</i> counts <code>blocked_word</code>, and <i>entries written / hidden</i> rises.']},
+ comment:{topics:['review.commented'],from:['reviews'],cap:'<b>Three consumers for one comment.</b> In-app notification, e-mail and moderation each read their own copy. A flagged comment does not hide the review it was written under.',
+  steps:['<b>reviews</b> writes the comment with a pending marker; its outbox relay publishes <code>review.commented</code> with the comment ID as message ID.',
+   'Three queues receive it: <b>notification-delivery</b>, <b>email-delivery</b> (24 h TTL) and <b>moderation</b>.',
+   '<b>notifications</b> upserts one inbox entry; <b>email-worker</b> e-mails the author if they opted in; <b>moderation-worker</b> checks the text.',
+   'A shouting or spam comment produces <code>review.flagged</code> with <code>source: comment</code>, which feed-fanout and search-indexer ignore.']},
+ import:{topics:['import.requested'],from:['reviews'],cap:'<b>A slow job against an outside API.</b> Before this change the queue <code>socialbook.imports</code> had no consumer and requests piled up. The import worker now owns <code>socialbook.import-jobs</code> with a dead-letter queue.',
+  steps:['<code>POST /api/imports</code> on reviews answers 202 at once and publishes <code>import.requested</code>.',
+   '<b>socialbook.import-jobs</b> holds it. Prefetch 2: two jobs at a time, so under load the queue visibly fills (<i>Messages waiting</i>).',
+   '<b>import-worker</b> searches Open Library and upserts up to 20 books into its catalogue, then records the job (<code>GET /api/import-jobs</code>).',
+   'A network error or 5xx is retried once after 5 s, then dead-lettered (<i>Dead-letter queues</i>, alert <code>DeadLettersPresent</code>). A 4xx is recorded as rejected and acked.']},
+ digest:{topics:['digest.weekly'],from:['digestp'],cap:'<b>A scheduled burst.</b> Every Monday at 08:00 UTC the digest scheduler publishes one event per active reader at once. The e-mail worker drains them at its own pace (prefetch 5, SMTP is slow).',
+  steps:['All week, <b>digest-scheduler</b> counts <code>review.created</code> events into its own weekly tallies.',
+   'Monday 08:00 UTC it takes last week\'s top five books and the readers active in the last four weeks.',
+   'It publishes one <code>digest.weekly</code> per reader with the ID <code>digest:&lt;week&gt;:&lt;reader&gt;</code>; a run record stops a restart or a second pod from sending the week twice.',
+   '<b>socialbook.email-delivery</b> jumps, then drains. <b>email-worker</b> sends only to readers who opted in and drops a second copy of the same digest by its ID.']}
+};
+const svg=document.getElementById('flowsvg');
+let ev='review';
+function draw(){
+  const e=EV[ev], X=1100, ex=430, ey=280;
+  const qx=560, qw=250, cx=840, cw=230, qy0=40, qh=54;
+  let o='<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#8fd3ff"/></marker><marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#ff5c8a"/></marker></defs>';
+  o+=`<text x="20" y="24" fill="#a9bfd6" font-size="13">publishes</text><text x="${qx}" y="24" fill="#a9bfd6" font-size="13">queue (one per consumer)</text><text x="${cx}" y="24" fill="#a9bfd6" font-size="13">consumer</text>`;
+  PUB.forEach(([id,name,y])=>{
+    const on=e.from.includes(id), back=id==='moderation'||id==='digestp';
+    o+=`<path d="M220,${y+20} C330,${y+20} 330,${ey} ${ex-80},${ey}" fill="none" stroke="${on?(back?'#ff5c8a':'#8fd3ff'):'#22405f'}" stroke-width="${on?2:1.2}" ${back?'stroke-dasharray="6 5"':''} ${on?`marker-end="url(#${back?'ap':'ar'})"`:''}/>`;
+    o+=`<rect x="20" y="${y}" width="200" height="40" rx="8" fill="${on?'#123b63':'#0b2238'}" stroke="${on?'#8fd3ff':'#22405f'}"/><text x="120" y="${y+25}" text-anchor="middle" fill="${on?'#fff':'#5b7591'}" font-size="13.5">${name}${back?' (back in)':''}</text>`;
+  });
+  o+=`<rect x="${ex-80}" y="${ey-34}" width="160" height="68" rx="34" fill="#3a1424" stroke="#ff5c8a"/><text x="${ex}" y="${ey-4}" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="600">socialbook.events</text><text x="${ex}" y="${ey+16}" text-anchor="middle" fill="#f7c0cf" font-size="12.5">topic exchange</text>`;
+  Q.forEach(([id,q,c,topics],i)=>{
+    const y=qy0+i*qh, on=topics.some(t=>e.topics.includes(t)), isNew=NEW.has(c);
+    o+=`<path d="M${ex+80},${ey} C${ex+130},${ey} ${qx-60},${y+20} ${qx-2},${y+20}" fill="none" stroke="${on?'#8fd3ff':'#1c3756'}" stroke-width="${on?2:1}" ${on?'marker-end="url(#ar)"':''}/>`;
+    o+=`<rect x="${qx}" y="${y}" width="${qw}" height="40" rx="6" fill="${on?'#123b63':'#0b2238'}" stroke="${on?'#8fd3ff':'#22405f'}"/>`;
+    o+=`<text x="${qx+12}" y="${y+25}" fill="${on?'#fff':'#5b7591'}" font-size="12.5">${esc(q)}</text>`;
+    if(on){for(let k=0;k<3;k++)o+=`<rect x="${qx+qw-46+k*12}" y="${y+12}" width="8" height="16" rx="2" fill="#8fd3ff"/>`;}
+    o+=`<line x1="${qx+qw}" y1="${y+20}" x2="${cx-2}" y2="${y+20}" stroke="${on?'#8fd3ff':'#1c3756'}" stroke-width="${on?2:1}" ${on?'marker-end="url(#ar)"':''}/>`;
+    o+=`<rect x="${cx}" y="${y}" width="${cw}" height="40" rx="8" fill="${on?(isNew?'#0f3d33':'#123b63'):'#0b2238'}" stroke="${on?(isNew?'#7fe0b0':'#8fd3ff'):'#22405f'}"/>`;
+    o+=`<text x="${cx+cw/2}" y="${y+25}" text-anchor="middle" fill="${on?'#fff':'#5b7591'}" font-size="13.5">${esc(c)}${isNew?' · new':''}</text>`;
+  });
+  o+=`<text x="20" y="${qy0+9*qh+10}" fill="#a9bfd6" font-size="12.5">Green boxes: the six new services. Dashed pink: events a consumer publishes back onto the exchange.</text>`;
+  svg.innerHTML=o;
+  document.getElementById('fcap').innerHTML=e.cap;
+  document.getElementById('fsteps').innerHTML=e.steps.map(t=>`<li><span>${t}</span></li>`).join('');
+  document.querySelectorAll('[data-ev]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ev===ev));
+}
+document.querySelectorAll('[data-ev]').forEach(b=>b.addEventListener('click',()=>{ev=b.dataset.ev;draw()}));
+draw();
+
+// ---------- break something ----------
+const flat=[3,3,4,3,3,4,3,3,4,3,3,4];
+const rise=[2,3,8,20,45,80,130,190,260,330,400,470];
+const drain=[470,420,300,170,60,10,0,0,0,0,0,0];
+const spike=[0,0,0,0,240,210,170,120,80,40,10,0];
+const F={
+ ok:{cap:'<b>Normal traffic.</b> Queues stay near zero, every queue has a consumer, nothing is dead-lettered, and messages wait well under a second.',
+  p:[['Messages waiting: search-index','4','ready',flat,0],['Consumers: search-index','1','consumer',null,0],['Dead-letter queues','0','messages',null,0],['Time waiting in RabbitMQ (p95)','0.05 s','search-index',flat,0],['Alerts firing','none','',null,0]]},
+ stop:{cap:'<b>docker compose stop search-indexer.</b> RabbitMQ keeps every message: nothing is lost. The backlog grows, <code>QueueHasNoConsumer</code> fires after 5 minutes, and <code>QueueBacklog</code> fires past 1000. On restart the indexer drains the backlog in full batches of 25, which shows on <i>search-indexer: batch size</i>.',
+  p:[['Messages waiting: search-index','470','ready, rising',rise,1],['Consumers: search-index','0','consumers',null,1],['Dead-letter queues','0','nothing lost',null,0],['search-indexer: batch size','25','average after restart',null,0],['Alerts firing','QueueHasNoConsumer','after 5 min; QueueBacklog past 1000',null,1]]},
+ ol:{cap:'<b>Open Library unreachable</b> (or <code>OPEN_LIBRARY_URL</code> set to a wrong host). Each import fails, is requeued once after 5 s, fails again and moves to <code>socialbook.import-jobs-dead-letter</code>. The other queues are untouched.',
+  p:[['Handled: import-jobs','retried → dead_lettered','results',null,1],['Dead-letter queues','12','import-jobs-dead-letter',[0,1,2,3,4,5,6,7,8,9,10,12],1],['Broker: redelivered','0.4/s','requeued once each',null,1],['import-worker: jobs by result','0 imported','',null,0],['Alerts firing','DeadLettersPresent','after 10 min; ConsumerRetrying',null,1]]},
+ scale:{cap:'<b>docker compose up -d --scale cover-thumbnailer=3</b> (in the cluster, the HPA does this above 70 % CPU). Three consumers share one queue; RabbitMQ hands each message to one of them. Prefetch 1 keeps the work spread evenly.',
+  p:[['cover-thumbnailer: pods consuming','3','consumers',null,0],['Messages waiting: cover-thumbnails','0','drains 3× faster',drain,0],['Handler time (p95)','≈ same','per message',null,0],['Messages in flight','3','one per pod',null,0],['Alerts firing','none','',null,0]]},
+ burst:{cap:'<b>The Monday digest</b> (or <code>POST /api/internal/digests/run?force=true</code>). One <code>digest.weekly</code> per active reader arrives at once; the e-mail queue jumps and drains at SMTP speed. Re-running the same week sends nothing twice: the e-mail worker drops a copy it already delivered.',
+  p:[['Messages waiting: email-delivery','240','at the run',spike,1],['digest-scheduler: published','240','in one run',null,0],['email-worker: e-mails','sent / duplicate / opted_out','by result',null,0],['Time waiting in RabbitMQ (p95)','≈ 40 s','email-delivery',spike,0],['Alerts firing','none','below 1000 and 60 s',null,0]]}
+};
+let f='ok';
+function spark(v){
+  if(!v)return '';
+  const m=Math.max(...v,1),w=200,h=40;
+  const pts=v.map((y,i)=>`${(i/(v.length-1)*w).toFixed(1)},${(h-3-(y/m)*(h-8)).toFixed(1)}`).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function drawF(){
+  const s=F[f];
+  document.getElementById('panels').innerHTML=s.p.map(([t,v,n,sp,hot])=>`<div class="panel${hot?' hot':''}" style="color:${hot?'#ff5c8a':'#8fd3ff'}"><h3>${t}</h3><div class="v">${v}</div><div class="n">${n}</div>${spark(sp)}</div>`).join('');
+  document.getElementById('bcap').innerHTML=s.cap;
+  document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===f));
+}
+document.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{f=b.dataset.f;drawF()}));
+drawF();
+
+// ---------- tables ----------
+const SVC=[
+ ['import-worker','import-jobs (2)','Searches Open Library for <code>import.requested</code>, upserts books into its catalogue','Slow outside calls, retry after 5 s, dead-letter queue, a queue that fills','<code>import_jobs_total</code>'],
+ ['feed-fanout','feed-fanout (10)','Writes each review into the author\'s and every follower\'s timeline; hides flagged ones','Fan-out on write: 1 event → N writes','<code>feed_fanout_recipients</code>'],
+ ['moderation-worker','moderation (20)','Rule checks on reviews and comments; publishes <code>review.flagged</code>','Event chains: its output is another service\'s input','<code>moderation_verdicts_total</code>'],
+ ['search-indexer','search-index (50)','Full-text index, 25 reviews per bulk write or 0.5 s','Batching; ack only after the batch is written','<code>search_index_lag_seconds</code>'],
+ ['cover-thumbnailer','cover-thumbnails (1)','Downloads allow-listed covers, stores 160 px WebP','CPU-bound competing consumers; scale pods (HPA 1–3)','<code>cover_resize_seconds</code>'],
+ ['digest-scheduler','digest-tally (20)','Tallies the week; Mondays 08:00 UTC publishes one <code>digest.weekly</code> per reader','A scheduled burst the e-mail worker drains','<code>digest_events_published_total</code>']];
+document.getElementById('svc').innerHTML=SVC.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+const MQ=[['rabbitmq_queue_messages_ready','backlog per queue'],['rabbitmq_queue_messages_unacked','in flight (capped by prefetch)'],['rabbitmq_queue_consumers','who is reading'],['rabbitmq_queue_exchange_messages_published_total','messages in per queue'],['rabbitmq_global_messages_redelivered_total','retries across the broker']];
+const MC=[['socialbook_events_published_total','by topic and result'],['socialbook_messages_handled_total','acked, retried, dead_lettered, invalid'],['socialbook_message_handle_seconds','handler time'],['socialbook_message_age_seconds','publish → handling: time in the queue']];
+const row=([a,b])=>`<tr><td><code>${a}</code></td><td>${b}</td></tr>`;
+document.getElementById('mq').innerHTML=MQ.map(row).join('');
+document.getElementById('mc').innerHTML=MC.map(row).join('');
+const AL=[['QueueBacklog','over 1000 messages ready on a queue for 5 min'],['QueueHasNoConsumer','a queue has messages and no consumer for 5 min'],['DeadLettersPresent','a dead-letter queue holds a message for 10 min'],['ConsumerRetrying','retries or dead letters above 0.1/s for 10 min'],['MessagesWaitTooLong','p95 time in the queue over 60 s for 10 min'],['RabbitMQDown','Prometheus cannot scrape RabbitMQ for 5 min']];
+document.getElementById('al').innerHTML=AL.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+
+// ---------- status ----------
+const STATUS={
+ title:'Merged to main and running locally',
+ lede:'Everything is on <code>main</code> of <code>a-l-a-z-a-r/Socialbook-done</code>. The first green CI run builds the six new images, writes their tags into <code>deploy/backend/values/</code>, and Argo CD on the Hetzner node rolls them out.',
+ done:['All 233 tests pass: the shared library and all 13 services.',
+  'All 14 images build. The full stack runs in Docker Compose with Prometheus and Grafana.',
+  'The smoke test passes end to end: timeline fan-out, search, and a spam review flagged and then hidden from both.',
+  'Prometheus scrapes all 14 targets (13 services and RabbitMQ). Both dashboards load in Grafana.',
+  'search-indexer stopped under traffic: 96 messages waited with 0 consumers, QueueHasNoConsumer went pending, and the restarted indexer drained the backlog in 4 bulk writes (about 20 per batch, against about 1.5 normally).',
+  'Digest run: 22 digest.weekly events, and 11 e-mails in Mailpit (only readers who opted in).',
+  'Real covers: 160 px WebP thumbnails made from Open Library via its archive.org mirrors.',
+  'Helm lint and template pass for every changed chart.'],
+ todo:['The GitHub Actions run on main, and the first image build of the six services.',
+  'The rollout on the Hetzner node. Until the first images are pushed, the six new pods pull :latest and wait.'],
+ note:['Found while running it, and fixed: comment events carried no text (moderation skipped every comment), and Open Library covers redirect to archive.org.',
+  'On the cluster, the newest Grafana pod has been failing for 8 days on a missing Secret, socialbook-grafana-admin. The older pod still serves and reads the same dashboard ConfigMap.',
+  'The old queue socialbook.imports no longer receives messages. Delete it in the RabbitMQ UI once it is empty.',
+  'There is no Alertmanager: alerts show on the Alerts tab in Prometheus.']
+};
+document.getElementById('stitle').textContent=STATUS.title;
+document.getElementById('slede').innerHTML=STATUS.lede;
+const box=(cls,h,items)=>items.length?`<div class="${cls}"><h3>${h}</h3><ul>${items.map(i=>`<li>${i}</li>`).join('')}</ul></div>`:'';
+document.getElementById('state').innerHTML=box('','Checked',STATUS.done)+box('todo','Not checked yet',STATUS.todo)+box('todo','Worth knowing',STATUS.note);
+
+// ---------- Q&A ----------
+const QA=[
+ ['Why does every service get its own queue instead of sharing one?','A shared queue hands each message to one consumer only. With one queue per service, the topic exchange copies the event into each, so every service sees every event and works at its own pace. A slow thumbnailer never delays notifications, and each queue\'s depth in Grafana tells you exactly which service is behind.'],
+ ['What happens when a service crashes halfway through a message?','It never acked, so RabbitMQ redelivers the message to the next consumer when the connection drops. Handlers are idempotent (a unique index on the event ID, an upsert or a deterministic message ID), so doing the work twice gives the same result. That is at-least-once delivery.'],
+ ['When does a message end up in a dead-letter queue?','When it breaks its JSON-schema contract, or when its handler throws twice: the first failure requeues it once, the second rejects it without requeue, and the queue\'s dead-letter settings move it to <queue>-dead-letter. The DeadLettersPresent alert fires, and the message can be inspected in the management UI.'],
+ ['Why are prefetch values so different?','Prefetch is how many unacked messages a consumer may hold. The thumbnailer is CPU-bound, so 1 keeps work spread across pods. The search indexer needs at least its batch size (25) or a batch could never fill, so it uses 50. The import worker uses 2 to be a polite client of Open Library.'],
+ ['Why scrape RabbitMQ and the services, when both count messages?','They answer different questions. RabbitMQ knows what is waiting, in flight and who is connected. Only the service knows whether the work succeeded, how long it took and how long the message had waited. A queue with a consumer and zero backlog can still be failing every message; only the service-side metric shows it.'],
+ ['How did you prove it works end to end?','Unit tests per service with mocked databases, HTTP tests through the real middleware, and the Compose smoke test against the whole running stack: a follower\'s timeline gets the review, search finds it, and a spam review is flagged and then disappears from both.']];
+document.getElementById('qa').innerHTML=QA.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('');
+
+const cp=document.getElementById('cp');
+cp.addEventListener('click',()=>{navigator.clipboard.writeText(document.getElementById('cmds').textContent).then(()=>{cp.textContent='Copied';setTimeout(()=>cp.textContent='Copy',1500)}).catch(()=>{cp.textContent='Select and copy'})});
+}
+</script>
+</body>
+</html>

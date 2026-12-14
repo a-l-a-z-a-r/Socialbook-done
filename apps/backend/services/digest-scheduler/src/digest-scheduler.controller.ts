@@ -14,11 +14,12 @@ export class DigestSchedulerController {
    */
   @ApiBearerAuth()
   @ApiQuery({ name: 'force', required: false, schema: { type: 'boolean' } })
+  @ApiQuery({ name: 'week', required: false, schema: { type: 'string', enum: ['previous', 'current'] } })
   @UseGuards(InternalApiGuard)
   @Post('internal/digests/run')
   @HttpCode(HttpStatus.OK)
-  run(@Query('force') force?: string) {
-    return this.digest.run(new Date(), 'manual', force === 'true');
+  run(@Query('force') force?: string, @Query('week') week?: string) {
+    return this.digest.run(new Date(), 'manual', force === 'true', week === 'current');
   }
 
   @Get('health')

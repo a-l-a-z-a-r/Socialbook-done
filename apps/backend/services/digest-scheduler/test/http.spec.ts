@@ -31,7 +31,9 @@ describe('Digest API over HTTP', () => {
       method: 'POST', headers: { authorization: 'Bearer test-internal-key' },
     });
     expect(await response.json()).toMatchObject({ result: 'sent', recipients: 2 });
-    expect(run).toHaveBeenCalledWith(expect.any(Date), 'manual', true);
+    expect(run).toHaveBeenCalledWith(expect.any(Date), 'manual', true, false);
+    await (await app.api('/internal/digests/run?week=current', { method: 'POST', headers: { authorization: 'Bearer test-internal-key' } })).json();
+    expect(run).toHaveBeenLastCalledWith(expect.any(Date), 'manual', false, true);
   });
 
   it('reports itself healthy', async () => {

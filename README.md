@@ -1,6 +1,6 @@
 # SocialBook
 
-A reading community: book reviews and comments, a personal shelf, "readers like you" recommendations, public/private booklists, follows, in-app and opt-in e-mail notifications. Built for M7011E *Design of Dynamic Web Systems* as seven NestJS microservices with a React frontend, MongoDB, RabbitMQ and Keycloak, deployed to Kubernetes with Helm and Argo CD.
+A reading community: book reviews and comments, a personal shelf, "readers like you" recommendations, public/private booklists, follows, in-app and opt-in e-mail notifications. Built for M7011E *Design of Dynamic Web Systems* as thirteen NestJS microservices with a React frontend, MongoDB, RabbitMQ and Keycloak, deployed to Kubernetes with Helm and Argo CD.
 
 **Course report:** kept in a separate private repository (`Socialbook-Report`) shared with the team and the instructors. It covers architecture, CI/CD, security, monitoring, the database schema and the REQ1–27 checklist.
 
@@ -14,7 +14,13 @@ A reading community: book reviews and comments, a personal shelf, "readers like 
 | booklists | booklists and items | `apps/backend/services/booklists` |
 | notifications | inbox (RabbitMQ consumer) | `apps/backend/services/notifications` |
 | recommendations | "readers like you" collaborative filtering | `apps/backend/services/recommendations` |
-| email-worker | opt-in notification e-mails over SMTP | `apps/backend/services/email-worker` |
+| email-worker | opt-in notification e-mails and the weekly digest over SMTP | `apps/backend/services/email-worker` |
+| import-worker | background book imports from Open Library (RabbitMQ consumer) | `apps/backend/services/import-worker` |
+| feed-fanout | per-reader timelines, written by fanning reviews out to followers | `apps/backend/services/feed-fanout` |
+| moderation-worker | rule-based checks of reviews and comments; publishes `review.flagged` | `apps/backend/services/moderation-worker` |
+| search-indexer | full-text search, indexed in batches | `apps/backend/services/search-indexer` |
+| cover-thumbnailer | WebP cover thumbnails (CPU-bound, scales out) | `apps/backend/services/cover-thumbnailer` |
+| digest-scheduler | weekly digest: publishes one `digest.weekly` per reader every Monday | `apps/backend/services/digest-scheduler` |
 | frontend | React SPA + Nginx | `apps/frontend` |
 
 ## Run locally
@@ -25,6 +31,8 @@ Requires Docker with the Compose plugin and Node.js 20+.
 docker compose up --build --wait --wait-timeout 240
 node scripts/smoke-compose.mjs
 ```
+
+Add `--profile monitoring` to also run Prometheus (<http://localhost:9090>) and Grafana (<http://localhost:3000>, `admin` / `local-dev-grafana`) with the same dashboards and alerts as the cluster. The RabbitMQ management UI is at <http://localhost:15672> (`socialbook` / `local-dev-rabbit`). See [messaging, metrics and dashboards](docs/messaging.md).
 
 Open <http://localhost:5173>, create an account and sign in with Keycloak. Locally every notification e-mail is caught by Mailpit at <http://localhost:8025> (admin console: <http://localhost:8081>, `local-admin` / `local-dev-keycloak`; local only).
 
@@ -42,11 +50,11 @@ deploy/         Helm charts (backend, frontend, data, keycloak, ingress, prometh
                 grafana, transport-security) and Argo CD applications
 docs/           Detailed reference documentation
 load-testing/   k6 load test
-scripts/        Compose smoke test
+scripts/        Compose smoke test, demo traffic generator
 ```
 
 ## Documentation
 
-- [Architecture](docs/architecture.md) · [Keycloak and authentication](docs/keycloak.md) · [API contracts](docs/api.md)
+- [Architecture](docs/architecture.md) · [Messaging, metrics and dashboards](docs/messaging.md) · [Keycloak and authentication](docs/keycloak.md) · [API contracts](docs/api.md)
 - [Database](docs/database.md) · [Performance](docs/performance.md) · [Deployment and certificates](docs/deployment.md) · [Hetzner evidence](docs/hetzner.md)
 - [Security, privacy and ethics](docs/privacy.md) · [E-mail notifications](docs/email.md) · [Proposal](docs/proposal.md)

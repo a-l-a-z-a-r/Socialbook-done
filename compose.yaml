@@ -35,6 +35,8 @@ services:
     environment:
       RABBITMQ_DEFAULT_USER: socialbook
       RABBITMQ_DEFAULT_PASS: local-dev-rabbit
+    # 15672: management UI (socialbook / local-dev-rabbit). 15692: Prometheus metrics.
+    ports: ["127.0.0.1:15672:15672", "127.0.0.1:15692:15692"]
     volumes: [rabbit-data:/var/lib/rabbitmq]
   keycloak:
     image: quay.io/keycloak/keycloak:26.2.5
@@ -130,6 +132,88 @@ services:
       SMTP_SECURE: "false"
       SMTP_REQUIRE_TLS: "false"
       MAIL_FROM: SocialBook <noreply@socialbook.local>
+  # Messaging services: each consumes its own RabbitMQ queue.
+  import-worker:
+    <<: *api
+    image: socialbook-import-worker:local
+    build:
+      context: ./apps/backend
+      dockerfile: services/import-worker/Dockerfile
+    environment:
+      <<: *api-env
+      MONGODB_DB: imports
+  feed-fanout:
+    <<: *api
+    image: socialbook-feed-fanout:local
+    build:
+      context: ./apps/backend
+      dockerfile: services/feed-fanout/Dockerfile
+    environment:
+      <<: *api-env
+      MONGODB_DB: timeline
+      SOCIAL_SERVICE_URL: http://social:5000
+      INTERNAL_API_KEY: local-dev-internal
+  moderation-worker:
+    <<: *api
+    image: socialbook-moderation-worker:local
+    build:
+      context: ./apps/backend
+      dockerfile: services/moderation-worker/Dockerfile
+    environment:
+      <<: *api-env
+      MONGODB_DB: moderation
+  search-indexer:
+    <<: *api
+    image: socialbook-search-indexer:local
+    build:
+      context: ./apps/backend
+      dockerfile: services/search-indexer/Dockerfile
+    environment:
+      <<: *api-env
+      MONGODB_DB: search
+  cover-thumbnailer:
+    <<: *api
+    image: socialbook-cover-thumbnailer:local
+    build:
+      context: ./apps/backend
+      dockerfile: services/cover-thumbnailer/Dockerfile
+    environment:
+      <<: *api-env
+      MONGODB_DB: covers
+  digest-scheduler:
+    <<: *api
+    image: socialbook-digest-scheduler:local
+    build:
+      context: ./apps/backend
+      dockerfile: services/digest-scheduler/Dockerfile
+    environment:
+      <<: *api-env
+      MONGODB_DB: digest
+      INTERNAL_API_KEY: local-dev-internal
+      # Uncomment to run the digest every 5 minutes instead of Mondays 08:00 UTC.
+      # DIGEST_EVERY_MINUTES: "5"
+  # Optional: docker compose --profile monitoring up -d
+  # Prometheus http://localhost:9090, Grafana http://localhost:3000 (admin / local-dev-grafana).
+  # Same alert rules and dashboards as the cluster (deploy/prometheus, deploy/grafana).
+  prometheus:
+    profiles: [monitoring]
+    image: prom/prometheus:v2.45.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=2d"]
+    ports: ["127.0.0.1:9090:9090"]
+    volumes:
+      - ./deploy/local/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+  grafana:
+    profiles: [monitoring]
+    image: grafana/grafana:10.0.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: local-dev-grafana
+    ports: ["127.0.0.1:3000:3000"]
+    volumes:
+      - ./deploy/local/grafana/datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml:ro
+      - ./deploy/local/grafana/dashboards.yaml:/etc/grafana/provisioning/dashboards/dashboards.yaml:ro
+      - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro
   mailpit:
     image: axllent/mailpit:v1.27
     ports: ["127.0.0.1:8025:8025"]
@@ -148,6 +232,11 @@ services:
       notifications: { condition: service_healthy }
       recommendations: { condition: service_healthy }
       email-worker: { condition: service_healthy }
+      import-worker: { condition: service_healthy }
+      feed-fanout: { condition: service_healthy }
+      moderation-worker: { condition: service_healthy }
+      search-indexer: { condition: service_healthy }
+      cover-thumbnailer: { condition: service_healthy }
     ports: ["127.0.0.1:5173:80"]
 
 volumes:

@@ -55,6 +55,12 @@ describe('DigestService', () => {
     await expect(setup({ count: 0 }).service.run(new Date())).resolves.toMatchObject({ result: 'no_activity' });
   });
 
+  it("can send the week in progress instead of last week's", async () => {
+    const { service, queue } = setup();
+    await expect(service.run(new Date('2026-12-16T08:00:00Z'), 'manual', false, true)).resolves.toMatchObject({ weekStart: '2026-12-14' });
+    expect(queue.publishWeeklyDigest.mock.calls[0][1]).toBe('digest:2026-12-14:ana');
+  });
+
   it('counts a failed run as an error', async () => {
     const { service, reviews } = setup();
     reviews.countDocuments.mockReturnValueOnce({ exec: jest.fn().mockRejectedValue(new Error('down')) });

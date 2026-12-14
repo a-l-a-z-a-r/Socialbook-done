@@ -62,9 +62,12 @@ export class DigestService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /** Builds and publishes the digest for the week before `now`. */
-  async run(now = new Date(), trigger: 'schedule' | 'manual' = 'schedule', force = false): Promise<RunResult> {
-    const weekStart = previousWeekStart(now);
+  /**
+   * Builds and publishes the digest for the week before `now`, or for the
+   * week in progress when `currentWeek` is set (demos: last week may be empty).
+   */
+  async run(now = new Date(), trigger: 'schedule' | 'manual' = 'schedule', force = false, currentWeek = false): Promise<RunResult> {
+    const weekStart = currentWeek ? weekStartOf(now) : previousWeekStart(now);
     try {
       const outcome = await this.publishWeek(weekStart, now, force);
       digestRuns.inc({ result: outcome.result, trigger });
@@ -112,8 +115,8 @@ export class DigestService implements OnModuleInit, OnModuleDestroy {
     const wait = everyMinutes > 0 ? everyMinutes * 60_000 : nextMondayAt(now).getTime() - now.getTime();
     this.timer = setTimeout(async () => {
       try {
-        // In demo mode re-send the same week each time, so there is always a burst to watch.
-        await this.run(new Date(), 'schedule', everyMinutes > 0);
+        // Demo mode: this week's digest, re-sent each time, so there is always a burst to watch.
+        await this.run(new Date(), 'schedule', everyMinutes > 0, everyMinutes > 0);
       } catch (error) {
         this.logger.warn(`Digest run failed: ${(error as Error).message}`);
       }
