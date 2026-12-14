@@ -28,7 +28,9 @@ export class ThumbnailerService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(ThumbnailerService.name);
   private stopped = false;
   /** Only covers from these hosts are fetched (no open proxy, no internal addresses). */
-  private readonly allowedHosts = (process.env.COVER_ALLOWED_HOSTS || 'covers.openlibrary.org,books.google.com,books.googleusercontent.com')
+  // An entry starting with "." allows that domain's subdomains too (Open
+  // Library covers redirect to archive.org mirrors such as ia800100.us.archive.org).
+  private readonly allowedHosts = (process.env.COVER_ALLOWED_HOSTS || 'covers.openlibrary.org,archive.org,.archive.org,books.google.com,books.googleusercontent.com')
     .split(',').map((host) => host.trim().toLowerCase()).filter(Boolean);
 
   constructor(
@@ -58,10 +60,26 @@ export class ThumbnailerService implements OnModuleInit, OnModuleDestroy {
   isAllowed(raw: string) {
     try {
       const url = new URL(raw);
-      return url.protocol === 'https:' && this.allowedHosts.includes(url.hostname.toLowerCase());
+      const host = url.hostname.toLowerCase();
+      return url.protocol === 'https:'
+        && this.allowedHosts.some((entry) => (entry.startsWith('.') ? host.endsWith(entry) : host === entry));
     } catch {
       return false;
     }
+  }
+
+  /** Follows up to 3 redirects, each one only to an allowed https host. */
+  private async download(url: string, fetchImpl: typeof fetch) {
+    let current = url;
+    for (let hop = 0; hop <= 3; hop++) {
+      const response = await fetchImpl(current, { signal: AbortSignal.timeout(10_000), redirect: 'manual' });
+      if (response.status < 300 || response.status >= 400) return response;
+      const next = response.headers?.get('location');
+      if (!next) return null;
+      current = new URL(next, current).toString();
+      if (!this.isAllowed(current)) return null;
+    }
+    return null;
   }
 
   private async make(url: string, fetchImpl: typeof fetch): Promise<ThumbnailResult> {
@@ -71,9 +89,9 @@ export class ThumbnailerService implements OnModuleInit, OnModuleDestroy {
     if (await this.thumbnails.exists({ hash })) return 'exists';
 
     const stopDownload = downloadSeconds.startTimer();
-    const response = await fetchImpl(url, { signal: AbortSignal.timeout(10_000), redirect: 'error' });
+    const response = await this.download(url, fetchImpl);
     stopDownload();
-    if (response.status === 404) return 'rejected';
+    if (!response || response.status === 404) return 'rejected';
     if (!response.ok) throw new Error(`Cover host returned ${response.status}`);
     const original = Buffer.from(await response.arrayBuffer());
     if (original.length > MAX_BYTES) return 'rejected';

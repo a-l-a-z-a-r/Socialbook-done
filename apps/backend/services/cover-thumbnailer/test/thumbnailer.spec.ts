@@ -46,6 +46,22 @@ describe('ThumbnailerService', () => {
     await expect(setup().service.handleEvent('review.created', 'e', { coverUrl: cover }, serve(200, Buffer.from('<html>')))).resolves.toBe('rejected');
   });
 
+  it('follows a redirect to an allowed mirror but not to another host', async () => {
+    const image = await jpeg(200, 300);
+    const hop = (location: string) => ({ status: 302, ok: false, headers: new Headers({ location }) });
+    const ok = { status: 200, ok: true, arrayBuffer: async () => image.buffer.slice(image.byteOffset, image.byteOffset + image.length) };
+    const toMirror = jest.fn().mockResolvedValueOnce(hop('https://ia800100.us.archive.org/x.jpg')).mockResolvedValueOnce(ok);
+    await expect(setup().service.handleEvent('review.created', 'e', { coverUrl: cover }, toMirror as any)).resolves.toBe('created');
+    expect(toMirror.mock.calls[1][0]).toBe('https://ia800100.us.archive.org/x.jpg');
+    const elsewhere = jest.fn().mockResolvedValueOnce(hop('https://evil.example/x.jpg'));
+    await expect(setup().service.handleEvent('review.created', 'e', { coverUrl: cover }, elsewhere as any)).resolves.toBe('rejected');
+    expect(elsewhere).toHaveBeenCalledTimes(1);
+    const loop = jest.fn().mockResolvedValue(hop('https://archive.org/again'));
+    await expect(setup().service.handleEvent('review.created', 'e', { coverUrl: cover }, loop as any)).resolves.toBe('rejected');
+    expect(loop).toHaveBeenCalledTimes(4);
+    expect(setup().service.isAllowed('https://notarchive.org/x')).toBe(false);
+  });
+
   it('throws on a server error so the message is retried', async () => {
     await expect(setup().service.handleEvent('review.created', 'e', { coverUrl: cover }, serve(503))).rejects.toThrow('503');
   });

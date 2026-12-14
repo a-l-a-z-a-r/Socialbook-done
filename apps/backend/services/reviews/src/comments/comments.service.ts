@@ -42,7 +42,7 @@ export class CommentsService {
 
   pendingNotifications(limit: number) {
     return this.commentModel.find({ notificationPending: true })
-      .select('reviewId user parentCommentId +notificationTarget')
+      .select('reviewId user parentCommentId message +notificationTarget')
       .sort({ _id: 1 }).limit(limit).lean().exec();
   }
 

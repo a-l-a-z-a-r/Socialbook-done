@@ -6,8 +6,8 @@ jest.mock('amqplib', () => ({ connect: jest.fn() }));
 
 describe('comment notification outbox relay', () => {
   const id = new Types.ObjectId();
-  const pending = { _id: id, reviewId: 'review', user: 'reader', notificationTarget: 'author' };
-  const payload = { commentId: id.toString(), reviewId: 'review', user: 'reader', targetUser: 'author' };
+  const pending = { _id: id, reviewId: 'review', user: 'reader', message: 'Great review', notificationTarget: 'author' };
+  const payload = { commentId: id.toString(), reviewId: 'review', user: 'reader', message: 'Great review', targetUser: 'author' };
   const originalUrl = process.env.RABBITMQ_URL;
 
   afterEach(() => {
