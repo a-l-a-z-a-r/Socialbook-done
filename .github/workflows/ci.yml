@@ -26,6 +26,12 @@ jobs:
             notifications: [apps/backend/services/notifications/**, apps/backend/libs/common/**]
             recommendations: [apps/backend/services/recommendations/**, apps/backend/libs/common/**]
             email-worker: [apps/backend/services/email-worker/**, apps/backend/libs/common/**]
+            import-worker: [apps/backend/services/import-worker/**, apps/backend/libs/common/**]
+            feed-fanout: [apps/backend/services/feed-fanout/**, apps/backend/libs/common/**]
+            moderation-worker: [apps/backend/services/moderation-worker/**, apps/backend/libs/common/**]
+            search-indexer: [apps/backend/services/search-indexer/**, apps/backend/libs/common/**]
+            cover-thumbnailer: [apps/backend/services/cover-thumbnailer/**, apps/backend/libs/common/**]
+            digest-scheduler: [apps/backend/services/digest-scheduler/**, apps/backend/libs/common/**]
 
   common-lib:
     runs-on: ubuntu-latest
@@ -90,7 +96,7 @@ jobs:
           for chart in data frontend ingress keycloak prometheus grafana transport-security; do
             helm lint "deploy/$chart"
           done
-          for service in reviews users social notifications booklists recommendations email-worker; do
+          for service in reviews users social notifications booklists recommendations email-worker import-worker feed-fanout moderation-worker search-indexer cover-thumbnailer digest-scheduler; do
             helm lint deploy/backend/chart -f "deploy/backend/values/$service.yaml"
           done
 

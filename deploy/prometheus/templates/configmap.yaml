@@ -38,33 +38,4 @@ data:
           - action: labelmap
             regex: __meta_kubernetes_pod_label_(.+)
   alerts.yml: |
-    groups:
-      - name: socialbook
-        interval: 30s
-        rules:
-          - alert: HighErrorRate
-            expr: |
-              (sum(rate(http_requests_total{status_code=~"5.."}[5m])) by (service)
-              / sum(rate(http_requests_total[5m])) by (service)) > 0.05
-            for: 5m
-            labels:
-              severity: critical
-            annotations:
-              summary: "High error rate in {{ `{{ $labels.service }}` }}"
-          - alert: SlowResponseTime
-            expr: |
-              histogram_quantile(0.95,
-                sum(rate(http_request_duration_seconds_bucket[5m])) by (le, service)
-              ) > 1
-            for: 5m
-            labels:
-              severity: warning
-            annotations:
-              summary: "Slow response time in {{ `{{ $labels.service }}` }}"
-          - alert: EmailDeliveryFailing
-            expr: sum(rate(email_notifications_total{result="error"}[15m])) > 0
-            for: 15m
-            labels:
-              severity: warning
-            annotations:
-              summary: "Notification e-mails are failing (SMTP or Keycloak lookups); check the email-worker logs"
+{{ .Files.Get "alerts.yml" | indent 4 }}

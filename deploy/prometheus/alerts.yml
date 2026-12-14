@@ -1,0 +1,81 @@
+# Loaded by the Helm chart (templates/configmap.yaml) and by the local
+# Prometheus in compose.yaml (profile "monitoring"). Plain Prometheus syntax.
+groups:
+  - name: socialbook
+    interval: 30s
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          (sum(rate(http_requests_total{status_code=~"5.."}[5m])) by (service)
+          / sum(rate(http_requests_total[5m])) by (service)) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High error rate in {{ $labels.service }}"
+      - alert: SlowResponseTime
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(http_request_duration_seconds_bucket[5m])) by (le, service)
+          ) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Slow response time in {{ $labels.service }}"
+      - alert: EmailDeliveryFailing
+        expr: sum(rate(email_notifications_total{result="error"}[15m])) > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Notification e-mails are failing (SMTP or Keycloak lookups); check the email-worker logs"
+
+  - name: socialbook-messaging
+    interval: 30s
+    rules:
+      - alert: QueueBacklog
+        expr: sum by (queue) (rabbitmq_queue_messages_ready{queue!~".*dead-letter"}) > 1000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.queue }} has {{ $value }} messages waiting: its consumer is too slow or stuck"
+      - alert: QueueHasNoConsumer
+        expr: |
+          sum by (queue) (rabbitmq_queue_consumers{queue=~"socialbook\\..*", queue!~".*dead-letter"}) == 0
+          and sum by (queue) (rabbitmq_queue_messages_ready) > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Nobody is consuming {{ $labels.queue }} and messages are piling up"
+      - alert: DeadLettersPresent
+        expr: sum by (queue) (rabbitmq_queue_messages{queue=~".*dead-letter"}) > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $value }} message(s) in {{ $labels.queue }}: a handler failed twice. Inspect them in the RabbitMQ management UI"
+      - alert: ConsumerRetrying
+        expr: sum by (queue) (rate(socialbook_messages_handled_total{result=~"retried|dead_lettered"}[10m])) > 0.1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Handlers on {{ $labels.queue }} keep failing (retries or dead letters)"
+      - alert: MessagesWaitTooLong
+        expr: |
+          histogram_quantile(0.95, sum by (le, queue) (rate(socialbook_message_age_seconds_bucket[10m]))) > 60
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Messages on {{ $labels.queue }} wait over a minute before handling (p95)"
+      - alert: RabbitMQDown
+        expr: absent(rabbitmq_identity_info)
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus cannot scrape RabbitMQ"

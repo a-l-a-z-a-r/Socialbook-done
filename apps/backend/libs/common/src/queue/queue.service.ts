@@ -3,6 +3,7 @@ import amqplib = require('amqplib');
 import { Channel, Connection, ConsumeMessage } from 'amqplib';
 import { randomUUID } from 'node:crypto';
 import { validateAgainstSchema } from '../schema/schema-validator';
+import { eventsPublished, messageAgeSeconds, messageHandleSeconds, messagesHandled } from './queue-metrics';
 
 const exchange = 'socialbook.events';
 const notificationsQueue = 'socialbook.notification-delivery';
@@ -11,6 +12,8 @@ const schemas = {
   'review.commented': 'events/review-commented.schema.json',
   'booklist.updated': 'events/booklist-updated.schema.json',
   'import.requested': 'events/import-requested.schema.json',
+  'review.flagged': 'events/review-flagged.schema.json',
+  'digest.weekly': 'events/digest-weekly.schema.json',
 } as const;
 
 export type EventTopic = keyof typeof schemas;
@@ -27,6 +30,8 @@ export type ConsumerQueue = {
   /** Messages older than this are dead-lettered unread (stale e-mails are pointless). */
   messageTtlMs?: number;
   prefetch?: number;
+  /** Wait before a failed message is requeued for its one retry. Default 2 s. */
+  retryDelayMs?: number;
 };
 
 @Injectable()
@@ -63,11 +68,23 @@ export class QueueService implements OnModuleDestroy {
     return this.publish('import.requested', payload);
   }
 
+  publishReviewFlagged(payload: Record<string, unknown>, id: string) {
+    return this.publish('review.flagged', payload, id);
+  }
+
+  /** The id is deterministic (week + reader) so a re-run never e-mails twice. */
+  publishWeeklyDigest(payload: Record<string, unknown>, id: string) {
+    return this.publish('digest.weekly', payload, id);
+  }
+
   async startNotificationConsumer(handler: EventHandler) {
     const channel = await this.getChannel();
     await channel.prefetch(10);
     await channel.consume(notificationsQueue, (message: ConsumeMessage | null) => {
-      if (message) void this.handleMessage(channel, message, handler, ['review.commented', 'booklist.updated']);
+      if (message) void this.handleMessage(channel, message, handler, {
+        queue: notificationsQueue, deadLetterQueue: 'socialbook.notification-dead-letter',
+        topics: ['review.commented', 'booklist.updated'],
+      });
     });
     return new Promise<void>((resolve) => channel.once('close', resolve));
   }
@@ -75,7 +92,7 @@ export class QueueService implements OnModuleDestroy {
   /**
    * Declares a durable queue (plus its dead-letter queue), binds it to the
    * given topics on the shared exchange and consumes it until the channel
-   * closes. Used by the recommendations service and the e-mail worker.
+   * closes. Used by every service that consumes events except notifications.
    */
   async startConsumer(options: ConsumerQueue, handler: EventHandler) {
     const channel = await this.getChannel();
@@ -93,9 +110,24 @@ export class QueueService implements OnModuleDestroy {
     }
     await channel.prefetch(options.prefetch ?? 10);
     await channel.consume(options.queue, (message: ConsumeMessage | null) => {
-      if (message) void this.handleMessage(channel, message, handler, options.topics);
+      if (message) void this.handleMessage(channel, message, handler, options);
     });
     return new Promise<void>((resolve) => channel.once('close', resolve));
+  }
+
+  /**
+   * Keeps a consumer running for the life of the service: consumes until the
+   * channel closes, then reconnects every 2 s until RabbitMQ is back.
+   */
+  async consumeForever(options: ConsumerQueue, handler: EventHandler, stopped: () => boolean) {
+    while (!stopped() && !this.stopped) {
+      try {
+        await this.startConsumer(options, handler);
+      } catch {
+        this.logger.warn(`Consumer for ${options.queue} is waiting for RabbitMQ`);
+      }
+      if (!stopped() && !this.stopped) await new Promise((resolve) => setTimeout(resolve, 2000).unref?.());
+    }
   }
 
   private async publish(topic: EventTopic, payload: Record<string, unknown>, id: string = randomUUID()) {
@@ -103,17 +135,26 @@ export class QueueService implements OnModuleDestroy {
     const validation = validateAgainstSchema(schemas[topic], payload);
     if (!validation.valid) {
       this.logger.warn('Invalid event for ' + topic);
+      eventsPublished.inc({ topic, result: 'invalid' });
       return false;
     }
 
-    const channel = await this.getChannel();
-    await new Promise<void>((resolve, reject) => {
-      channel.publish(exchange, topic, Buffer.from(JSON.stringify(payload)), {
-        persistent: true,
-        contentType: 'application/json',
-        messageId: id,
-      }, (error: Error | null) => error ? reject(error) : resolve());
-    });
+    try {
+      const channel = await this.getChannel();
+      await new Promise<void>((resolve, reject) => {
+        channel.publish(exchange, topic, Buffer.from(JSON.stringify(payload)), {
+          persistent: true,
+          contentType: 'application/json',
+          messageId: id,
+          // Lets consumers measure how long the message waited in the queue.
+          timestamp: Date.now(),
+        }, (error: Error | null) => error ? reject(error) : resolve());
+      });
+    } catch (error) {
+      eventsPublished.inc({ topic, result: 'error' });
+      throw error;
+    }
+    eventsPublished.inc({ topic, result: 'ok' });
     return true;
   }
 
@@ -144,8 +185,8 @@ export class QueueService implements OnModuleDestroy {
       });
       await channel.bindQueue(notificationsQueue, exchange, 'review.commented');
       await channel.bindQueue(notificationsQueue, exchange, 'booklist.updated');
-      await channel.assertQueue('socialbook.imports', { durable: true });
-      await channel.bindQueue('socialbook.imports', exchange, 'import.requested');
+      // import.requested is consumed by the import-worker, which declares its
+      // own queue (socialbook.import-jobs, with a dead-letter queue).
       if (this.stopped) throw new Error('Queue service is stopping');
       this.channel = channel;
       return channel;
@@ -156,29 +197,40 @@ export class QueueService implements OnModuleDestroy {
   }
 
   private async handleMessage(
-    channel: Channel, message: ConsumeMessage, handler: EventHandler, topics: EventTopic[],
+    channel: Channel, message: ConsumeMessage, handler: EventHandler, options: ConsumerQueue,
   ) {
     const topic = message.fields.routingKey as EventTopic;
     const id = message.properties.messageId;
+    const queue = options.queue;
+    const published = Number(message.properties.timestamp);
+    if (published > 0) messageAgeSeconds.observe({ queue, topic }, Math.max(0, Date.now() - published) / 1000);
     let payload: Record<string, unknown>;
     try {
-      if (!topics.includes(topic)) throw new Error('Unexpected topic');
+      if (!options.topics.includes(topic)) throw new Error('Unexpected topic');
       payload = JSON.parse(message.content.toString());
       if (!id || !validateAgainstSchema(schemas[topic], payload).valid) throw new Error('Invalid event');
     } catch {
-      this.logger.warn('Dead-lettering invalid notification event');
+      this.logger.warn(`Dead-lettering an invalid ${topic} event from ${queue}`);
+      messagesHandled.inc({ queue, topic, result: 'invalid' });
       if (this.channel === channel) channel.nack(message, false, false);
       return;
     }
+    const stopTimer = messageHandleSeconds.startTimer({ queue, topic });
     try {
       await handler(topic, id, payload);
+      stopTimer();
+      messagesHandled.inc({ queue, topic, result: 'acked' });
       if (this.channel === channel) channel.ack(message);
     } catch {
-      // Retry once (transient DB hiccup); a message that fails again is
-      // dead-lettered instead of looping forever.
+      stopTimer();
+      // Retry once (transient DB or network hiccup); a message that fails
+      // again is dead-lettered instead of looping forever.
       const retry = !message.fields.redelivered;
-      this.logger.warn(retry ? 'Notification write failed; retrying once' : 'Notification write failed again; dead-lettering');
-      if (retry) await new Promise((resolve) => setTimeout(resolve, 2000));
+      this.logger.warn(retry
+        ? `Handling ${topic} from ${queue} failed; retrying once`
+        : `Handling ${topic} from ${queue} failed again; dead-lettering`);
+      messagesHandled.inc({ queue, topic, result: retry ? 'retried' : 'dead_lettered' });
+      if (retry) await new Promise((resolve) => setTimeout(resolve, options.retryDelayMs ?? 2000));
       if (this.channel === channel) channel.nack(message, false, retry);
     }
   }

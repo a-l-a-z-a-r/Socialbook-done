@@ -24,4 +24,9 @@ env:
   BOOKLISTS_UPSTREAM: socialbook-booklists:5000
   RECOMMENDATIONS_UPSTREAM: socialbook-recommendations:5000
   EMAIL_WORKER_UPSTREAM: socialbook-email-worker:5000
+  IMPORT_WORKER_UPSTREAM: socialbook-import-worker:5000
+  FEED_FANOUT_UPSTREAM: socialbook-feed-fanout:5000
+  MODERATION_WORKER_UPSTREAM: socialbook-moderation-worker:5000
+  SEARCH_INDEXER_UPSTREAM: socialbook-search-indexer:5000
+  COVER_THUMBNAILER_UPSTREAM: socialbook-cover-thumbnailer:5000
 

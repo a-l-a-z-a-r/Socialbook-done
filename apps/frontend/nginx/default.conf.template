@@ -192,4 +192,74 @@ server {
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     }
+
+    location /api/import-jobs {
+        proxy_pass http://${IMPORT_WORKER_UPSTREAM}/api/import-jobs;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    location /api/docs/import-worker {
+        proxy_pass http://${IMPORT_WORKER_UPSTREAM}/api/docs/import-worker;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    location /api/timeline {
+        proxy_pass http://${FEED_FANOUT_UPSTREAM}/api/timeline;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    location /api/docs/feed-fanout {
+        proxy_pass http://${FEED_FANOUT_UPSTREAM}/api/docs/feed-fanout;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    location /api/moderation {
+        proxy_pass http://${MODERATION_WORKER_UPSTREAM}/api/moderation;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    location /api/docs/moderation-worker {
+        proxy_pass http://${MODERATION_WORKER_UPSTREAM}/api/docs/moderation-worker;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    location /api/search {
+        proxy_pass http://${SEARCH_INDEXER_UPSTREAM}/api/search;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    location /api/docs/search-indexer {
+        proxy_pass http://${SEARCH_INDEXER_UPSTREAM}/api/docs/search-indexer;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    location /api/covers {
+        proxy_pass http://${COVER_THUMBNAILER_UPSTREAM}/api/covers;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    location /api/docs/cover-thumbnailer {
+        proxy_pass http://${COVER_THUMBNAILER_UPSTREAM}/api/docs/cover-thumbnailer;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
 }

@@ -54,7 +54,8 @@ if (!frontend.ok || !(await frontend.text()).includes('Socialbook')) {
 }
 
 await until(() => fetch(issuer + '/realms/socialbook/.well-known/openid-configuration'), (response) => response.ok);
-for (const service of ['reviews', 'users', 'social', 'notifications', 'booklists', 'suggestions', 'email-preferences']) {
+for (const service of ['reviews', 'users', 'social', 'notifications', 'booklists', 'suggestions', 'email-preferences',
+  'import-jobs', 'timeline', 'moderation', 'search', 'covers']) {
   await request('/api/' + service + '/health');
 }
 
@@ -120,4 +121,38 @@ await until(
   30000,
 );
 
-console.log('SocialBook frontend, seven API services, identity, persistence, event delivery and internal calls passed');
+// Feed fan-out: the commenter follows the author, so the author's second
+// review was copied into the commenter's timeline.
+const inTimeline = (entries, book) => entries.some((entry) => entry.book === book);
+await until(
+  () => request('/api/timeline', { token: commenter.token }),
+  ({ entries }) => inTimeline(entries, 'Second book ' + suffix),
+  30000,
+);
+
+// Search indexer: reviews become searchable after their batch is written.
+const searchFor = (text) => request('/api/search?q=' + encodeURIComponent(text), { token: commenter.token });
+await until(() => searchFor(suffix), ({ results }) => results.some(({ book }) => book === 'Second book ' + suffix), 30000);
+
+// Moderation: a spam review is flagged (review.flagged), then hidden from
+// followers' timelines and dropped from search by two other services.
+const spam = await request('/api/reviews', {
+  method: 'POST', token: author.token,
+  data: { book: 'Spam book ' + suffix, rating: 1, review: 'Click here for free money', genre: 'Mystery', status: 'finished' },
+});
+await until(
+  () => request('/api/moderation/flags/mine', { token: author.token }),
+  ({ flags }) => flags.some(({ reviewId }) => reviewId === spam.id),
+  30000,
+);
+await until(
+  async () => ({ timeline: await request('/api/timeline', { token: commenter.token }), search: await searchFor('spam ' + suffix) }),
+  ({ timeline, search }) => !inTimeline(timeline.entries, spam.book) && !search.results.some(({ book }) => book === spam.book),
+  30000,
+);
+await delay(3000);
+if (inTimeline((await request('/api/timeline', { token: commenter.token })).entries, spam.book)) {
+  throw new Error('A flagged review reappeared in a follower timeline');
+}
+
+console.log('SocialBook frontend, thirteen API services, identity, persistence, event delivery, fan-out, search, moderation and internal calls passed');

@@ -2,19 +2,19 @@
 
 SocialBook is a reading community: reviews and comments, shelves and recommendations, booklists, follows and notifications. This page is the map of the system. Details live in [API contracts](api.md), [Keycloak and authentication](keycloak.md), [database ownership](database.md) and [deployment](deployment.md).
 
-Two interactive pages open in a browser: [request flows](architecture/request-flows.html) (what happens on the cluster when a user clicks something) and [the backend split](architecture/split-microservices.html) (one project and image per service, and the flow of a change from push to rollout).
+Three interactive pages open in a browser: [request flows](architecture/request-flows.html) (what happens on the cluster when a user clicks something), [the backend split](architecture/split-microservices.html) (one project and image per service, and the flow of a change from push to rollout) and [the messaging services](architecture/messaging-services.html) (how one event travels through six queues, and what Prometheus and Grafana show about it).
 
 ## At a glance
 
 | Concern | Choice |
 | --- | --- |
 | Frontend | React 18 + Vite single-page app, served by Nginx (`apps/frontend`) |
-| Backend | **Seven NestJS 10 microservices** (`apps/backend/services/*`), each with its own code, dependencies, Dockerfile, image and CI job, plus a small shared library (`apps/backend/libs/common`) |
+| Backend | **Thirteen NestJS 10 microservices** (seven product APIs, six event-driven workers) (`apps/backend/services/*`), each with its own code, dependencies, Dockerfile, image and CI job, plus a small shared library (`apps/backend/libs/common`) |
 | Identity | Keycloak (OIDC, Authorization Code + PKCE), PostgreSQL-backed in Kubernetes |
 | Data | MongoDB, one logical database per service |
-| Messaging | RabbitMQ topic exchange `socialbook.events`, outbox relay, idempotent consumer, dead-letter queue |
+| Messaging | RabbitMQ topic exchange `socialbook.events`, outbox relay, one queue per consumer, idempotent consumers, retry once then dead-letter queue (see [messaging](messaging.md)) |
 | Delivery | Docker images per service, Helm charts, Argo CD (GitOps), Traefik ingress, cert-manager |
-| Observability | Prometheus scrapes `/metrics` on every API, Grafana dashboards |
+| Observability | Prometheus scrapes `/metrics` on every service and RabbitMQ's per-queue metrics; Grafana dashboards *Socialbook Overview* and *Socialbook Messaging*; queue alerts |
 
 ## Services
 
@@ -28,7 +28,13 @@ Each service is a separate project under `apps/backend/services/<name>` and buil
 | **booklists** | `services/booklists` | booklists and items, visibility | `booklists` | `booklist.updated` | social (internal) |
 | **notifications** | `services/notifications` | inbox | `notifications` | — | consumes `review.commented`, `booklist.updated` |
 | **recommendations** | `services/recommendations` | "readers like you" suggestions (collaborative filtering) | `recommendations` (ratings copy) | — | consumes `review.created`; reviews (internal, one-time backfill) |
-| **email-worker** | `services/email-worker` | opt-in notification e-mails, e-mail preferences | `email` (preferences, delivery receipts) | — | consumes `review.commented`, `booklist.updated`; Keycloak Admin API (address lookup); SMTP (Gmail) |
+| **email-worker** | `services/email-worker` | opt-in notification e-mails, weekly digest e-mails, e-mail preferences | `email` (preferences, delivery receipts) | — | consumes `review.commented`, `booklist.updated`, `digest.weekly`; Keycloak Admin API (address lookup); SMTP (Gmail) |
+| **import-worker** | `services/import-worker` | book catalogue imported from Open Library | `imports` (jobs, catalogue) | — | consumes `import.requested`; Open Library |
+| **feed-fanout** | `services/feed-fanout` | per-reader timelines (`/api/timeline`) | `timeline` | — | consumes `review.created`, `booklist.updated`, `review.flagged`; social (internal: followers) |
+| **moderation-worker** | `services/moderation-worker` | rule-based flags (`/api/moderation/flags`) | `moderation` | `review.flagged` | consumes `review.created`, `review.commented` |
+| **search-indexer** | `services/search-indexer` | full-text search (`/api/search`) | `search` | — | consumes `review.created`, `review.flagged` |
+| **cover-thumbnailer** | `services/cover-thumbnailer` | WebP thumbnails (`/api/covers`) | `covers` | — | consumes `review.created`; cover hosts (allow-list) |
+| **digest-scheduler** | `services/digest-scheduler` | weekly review tallies, digest schedule | `digest` | `digest.weekly` | consumes `review.created` |
 
 ### Code layout (`apps/backend`)
 
@@ -104,6 +110,8 @@ flowchart LR
   RC -->|Internal key: ratings backfill| R
   EW -->|Service account: e-mail lookup| K
   EW -->|SMTP over TLS| SMTP[Gmail SMTP]
+  Q --> W[Six messaging workers: import, fan-out, moderation, search, covers, digest]
+  W -->|review.flagged, digest.weekly| Q
   RC --> RD[(Ratings copy)]
   EW --> ED[(Preferences and receipts)]
   R --> A[(Reviews and comments)]
@@ -111,7 +119,8 @@ flowchart LR
   S --> E[(Follows)]
   L --> H[(Booklists and items)]
   N --> J[(Notifications)]
-  M[Prometheus] -->|Scrape API Pods| R & U & S & L & N & RC & EW
+  M[Prometheus] -->|Scrape API Pods| R & U & S & L & N & RC & EW & W
+  M -->|Per-queue metrics| Q
   G[Grafana] --> M
 ```
 
@@ -160,7 +169,18 @@ flowchart LR
   EQ --> EW[E-mail worker]
   X -->|review.created| RQ[socialbook.recommendations]
   RQ --> RC[Recommendations rating consumer]
-  X -->|import.requested| IQ[socialbook.imports - no worker yet]
+  X -->|import.requested| IQ[socialbook.import-jobs]
+  IQ --> IW[import-worker]
+  X -->|review.created, review.commented| MQ[socialbook.moderation]
+  MQ --> MW[moderation-worker]
+  MW -->|review.flagged| X
+  X -->|review.created, booklist.updated, review.flagged| FQ[socialbook.feed-fanout]
+  X -->|review.created, review.flagged| SQ[socialbook.search-index]
+  X -->|review.created| CQ[socialbook.cover-thumbnails]
+  X -->|review.created| DQ[socialbook.digest-tally]
+  DQ --> DS[digest-scheduler]
+  DS -->|digest.weekly, Mondays| X
+  X -->|digest.weekly| EQ
 ```
 
 1. Reviews writes the comment and its pending-notification marker in one MongoDB document, so the write succeeds even when the broker is down.
@@ -170,7 +190,9 @@ flowchart LR
 5. The e-mail worker has **its own queue** bound to the same two routing keys, so a slow or broken SMTP server never delays in-app notifications. Per event it checks the delivery receipt (already sent?), the reader's opt-in, looks up the address in Keycloak, sends, then records the receipt keyed by message ID. Messages older than 24 h expire. See [e-mail notifications](email.md).
 6. The recommendations service consumes `review.created` into its own `ratings` collection (one row per reader and book, newer rating wins), so it never reads the reviews database. On an empty database it backfills once from the reviews service's internal `GET /api/internal/ratings`.
 
-This is at-least-once delivery with idempotent consumers. Booklist notifications are best-effort (bounded follower lookup). `import.requested` has no worker yet.
+7. Six more workers each consume their own queue: import-worker, feed-fanout, moderation-worker, search-indexer, cover-thumbnailer and digest-scheduler. Their queue settings, metrics and alerts are in [messaging, metrics and dashboards](messaging.md). Every consumer uses the same rules from `@socialbook/common/queue`: ack only after the handler finishes, retry once, then the dead-letter queue.
+
+This is at-least-once delivery with idempotent consumers. Booklist notifications are best-effort (bounded follower lookup).
 
 ## Read performance
 

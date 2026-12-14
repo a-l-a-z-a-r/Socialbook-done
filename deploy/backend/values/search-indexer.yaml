@@ -1,0 +1,12 @@
+image:
+  repository: alazar111/socialbook-search-indexer
+  # Not built yet: the first green run on main builds it and writes the commit here.
+  tag: latest
+
+replicaCount: 1
+
+env:
+  MONGODB_DB: search
+  KEYCLOAK_URL: https://keycloak.204-168-223-99.nip.io
+secretEnv:
+  RABBITMQ_URL: { name: socialbook-data, key: RABBITMQ_URL }

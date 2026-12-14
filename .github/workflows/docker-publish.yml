@@ -32,7 +32,7 @@ jobs:
         run: |
           set -e
           built=()
-          for svc in reviews users social booklists notifications recommendations email-worker frontend; do
+          for svc in reviews users social booklists notifications recommendations email-worker import-worker feed-fanout moderation-worker search-indexer cover-thumbnailer digest-scheduler frontend; do
             if [ "$svc" = frontend ]; then
               values=deploy/frontend/values.yaml; paths="apps/frontend"
             else

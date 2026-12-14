@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 import amqplib = require('amqplib');
 import { QueueService } from '../src/queue/queue.service';
+import { appMetricsRegistry } from '../src/metrics/registry';
 
 jest.mock('amqplib', () => ({ connect: jest.fn() }));
 
@@ -64,6 +65,11 @@ describe('QueueService', () => {
     receive(redelivered);
     await new Promise((resolve) => setImmediate(resolve));
     expect(channel.nack).toHaveBeenCalledWith(redelivered, false, false);
+    const metrics = await appMetricsRegistry.metrics();
+    expect(metrics).toMatch(/socialbook_events_published_total\{topic="review.commented",result="ok"\} 1/);
+    expect(metrics).toMatch(/socialbook_messages_handled_total\{queue="socialbook.notification-delivery",topic="review.commented",result="acked"\} 1/);
+    expect(metrics).toMatch(/result="dead_lettered"\} 1/);
+    expect(channel.publish.mock.calls[0][3]).toEqual(expect.objectContaining({ timestamp: expect.any(Number) }));
     channel.emit('close');
     await consumer;
     await queue.onModuleDestroy();

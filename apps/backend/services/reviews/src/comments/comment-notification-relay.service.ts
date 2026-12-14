@@ -36,6 +36,8 @@ export class CommentNotificationRelay implements OnModuleInit, OnModuleDestroy {
           reviewId: comment.reviewId,
           parentCommentId: comment.parentCommentId,
           user: comment.user,
+          // The text lets the moderation worker check comments too.
+          ...(comment.message ? { message: comment.message } : {}),
           targetUser: comment.notificationTarget,
         }, id);
         if (accepted) {

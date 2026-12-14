@@ -69,6 +69,8 @@ spec:
     app.kubernetes.io/name: socialbook-rabbitmq
   ports:
     - { name: tcp-amqp, port: 5672 }
+    - { name: http-metrics, port: 15692 }
+    - { name: http-mgmt, port: 15672 }
 ---
 apiVersion: apps/v1
 kind: StatefulSet
@@ -84,12 +86,20 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: socialbook-rabbitmq
+      annotations:
+        # rabbitmq_prometheus is enabled in the official image. per-object
+        # gives one series per queue (depth, consumers, in-rate).
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "15692"
+        prometheus.io/path: "/metrics/per-object"
     spec:
       containers:
         - name: rabbitmq
           image: {{ .Values.rabbitmq.image | quote }}
           ports:
             - { name: tcp-amqp, containerPort: 5672 }
+            - { name: http-metrics, containerPort: 15692 }
+            - { name: http-mgmt, containerPort: 15672 }
           env:
             {{- range $key := list "RABBITMQ_DEFAULT_USER" "RABBITMQ_DEFAULT_PASS" }}
             - name: {{ $key }}
