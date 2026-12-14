@@ -1,4 +1,4 @@
-import { buildNotificationEmail } from '../src/email/email-templates';
+import { buildDigestEmail, buildNotificationEmail } from '../src/email/email-templates';
 import { EmailWorker } from '../src/email/email-worker.service';
 
 const setup = (overrides: Partial<Record<string, unknown>> = {}) => {
@@ -53,6 +53,29 @@ describe('EmailWorker', () => {
     const { worker, mailer } = setup();
     await worker.handleEvent('booklist.updated', 'msg-5', { ownerId: 'bob', targetUser: 'author', message: 'added Dune to Classics', booklistId: 'b1' });
     expect(mailer.send.mock.calls[0][1].subject).toBe('SocialBook: bob added Dune to Classics');
+  });
+
+  it('sends the weekly digest and keys its receipt by the deterministic digest id', async () => {
+    const { worker, mailer, deliveries } = setup();
+    const digest = { targetUser: 'author', weekStart: '2026-12-07', reviewCount: 3,
+      topBooks: [{ book: 'Dune', reviews: 2, averageRating: 4.5 }] };
+    await expect(worker.handleEvent('digest.weekly', 'digest:2026-12-07:author', digest)).resolves.toBe('sent');
+    const email = mailer.send.mock.calls[0][1];
+    expect(email.subject).toBe('SocialBook: your week in books (2026-12-07)');
+    expect(email.text).toContain('1. Dune: 2 reviews, average 4.5/5');
+    expect(deliveries.create).toHaveBeenCalledWith({ sourceEventId: 'digest:2026-12-07:author', user: 'author', type: 'digest.weekly' });
+  });
+});
+
+describe('digest e-mail template', () => {
+  it('escapes book titles and handles a single review with no top books', () => {
+    const many = buildDigestEmail({ weekStart: '2026-12-07', reviewCount: 2, link: 'https://x',
+      topBooks: [{ book: '<b>Dune</b>', reviews: 1, averageRating: 5 }] });
+    expect(many.html).toContain('&lt;b&gt;Dune&lt;/b&gt;');
+    expect(many.text).toContain('1 review,');
+    const one = buildDigestEmail({ weekStart: '2026-12-07', reviewCount: 1, link: 'https://x', topBooks: [] });
+    expect(one.text).toContain('wrote 1 review on');
+    expect(one.html).not.toContain('<ol>');
   });
 });
 

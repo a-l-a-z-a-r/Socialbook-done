@@ -7,13 +7,13 @@ import { ConsumerQueue, EventTopic, QueueService } from '@socialbook/common/queu
 import { emailsTotal } from '../metrics';
 import { EmailDelivery, EmailDeliveryDocument } from './email-delivery.schema';
 import { EmailPreferencesService } from './email-preferences.service';
-import { buildNotificationEmail } from './email-templates';
+import { buildDigestEmail, buildNotificationEmail, DigestEmail } from './email-templates';
 import { MailerService } from './mailer.service';
 
 export const EMAIL_QUEUE: ConsumerQueue = {
   queue: 'socialbook.email-delivery',
   deadLetterQueue: 'socialbook.email-dead-letter',
-  topics: ['review.commented', 'booklist.updated'],
+  topics: ['review.commented', 'booklist.updated', 'digest.weekly'],
   // An e-mail about a comment from yesterday is noise: drop it after 24 h.
   messageTtlMs: 24 * 60 * 60 * 1000,
   // SMTP is slow; handle a few at a time.
@@ -84,18 +84,26 @@ export class EmailWorker implements OnModuleInit, OnModuleDestroy {
     const address = typeof account?.email === 'string' ? account.email : '';
     if (!address) return 'no_email';
 
-    const actor = String((type === 'review.commented' ? payload.user : payload.ownerId) ?? 'Someone');
-    const message = type === 'review.commented'
-      ? (payload.parentCommentId ? 'replied to your comment' : 'commented on your review')
-      : String(payload.message ?? 'updated a booklist');
     const appUrl = (process.env.APP_URL || 'http://localhost:5173').replace(/\/+$/, '');
-
-    await this.mailer.send(address, buildNotificationEmail({
-      type: type as 'review.commented' | 'booklist.updated',
-      actor,
-      message,
-      link: `${appUrl}/notifications`,
-    }));
+    if (type === 'digest.weekly') {
+      await this.mailer.send(address, buildDigestEmail({
+        weekStart: String(payload.weekStart),
+        reviewCount: Number(payload.reviewCount),
+        topBooks: (payload.topBooks ?? []) as DigestEmail['topBooks'],
+        link: appUrl,
+      }));
+    } else {
+      const actor = String((type === 'review.commented' ? payload.user : payload.ownerId) ?? 'Someone');
+      const message = type === 'review.commented'
+        ? (payload.parentCommentId ? 'replied to your comment' : 'commented on your review')
+        : String(payload.message ?? 'updated a booklist');
+      await this.mailer.send(address, buildNotificationEmail({
+        type: type as 'review.commented' | 'booklist.updated',
+        actor,
+        message,
+        link: `${appUrl}/notifications`,
+      }));
+    }
 
     // At-least-once: if we crash between send and this insert, the message is
     // redelivered and the reader may get the same e-mail twice. The opposite
