@@ -1,7 +1,7 @@
 image:
   repository: alazar111/socialbook-search-indexer
   # Not built yet: the first green run on main builds it and writes the commit here.
-  tag: latest
+  tag: ad0f41d99581b07f5afcbc75acdfe4217b8b5ff1
 
 replicaCount: 1
 
