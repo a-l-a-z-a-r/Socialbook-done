@@ -307,3 +307,177 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: socialbook-import-worker
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
+    targetRevision: main
+    path: deploy/backend/chart
+    helm:
+      releaseName: socialbook-import-worker
+      valueFiles:
+        - ../values/import-worker.yaml
+      valuesObject:
+        env:
+          # In-cluster route to Keycloak for JWKS/token/admin calls (no hairpin via the public host).
+          KEYCLOAK_BACKCHANNEL_URL: http://keycloak.keycloak.svc.cluster.local
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: socialbook
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: socialbook-feed-fanout
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
+    targetRevision: main
+    path: deploy/backend/chart
+    helm:
+      releaseName: socialbook-feed-fanout
+      valueFiles:
+        - ../values/feed-fanout.yaml
+      valuesObject:
+        env:
+          # In-cluster route to Keycloak for JWKS/token/admin calls (no hairpin via the public host).
+          KEYCLOAK_BACKCHANNEL_URL: http://keycloak.keycloak.svc.cluster.local
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: socialbook
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: socialbook-moderation-worker
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
+    targetRevision: main
+    path: deploy/backend/chart
+    helm:
+      releaseName: socialbook-moderation-worker
+      valueFiles:
+        - ../values/moderation-worker.yaml
+      valuesObject:
+        env:
+          # In-cluster route to Keycloak for JWKS/token/admin calls (no hairpin via the public host).
+          KEYCLOAK_BACKCHANNEL_URL: http://keycloak.keycloak.svc.cluster.local
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: socialbook
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: socialbook-search-indexer
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
+    targetRevision: main
+    path: deploy/backend/chart
+    helm:
+      releaseName: socialbook-search-indexer
+      valueFiles:
+        - ../values/search-indexer.yaml
+      valuesObject:
+        env:
+          # In-cluster route to Keycloak for JWKS/token/admin calls (no hairpin via the public host).
+          KEYCLOAK_BACKCHANNEL_URL: http://keycloak.keycloak.svc.cluster.local
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: socialbook
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: socialbook-cover-thumbnailer
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
+    targetRevision: main
+    path: deploy/backend/chart
+    helm:
+      releaseName: socialbook-cover-thumbnailer
+      valueFiles:
+        - ../values/cover-thumbnailer.yaml
+      valuesObject:
+        env:
+          # In-cluster route to Keycloak for JWKS/token/admin calls (no hairpin via the public host).
+          KEYCLOAK_BACKCHANNEL_URL: http://keycloak.keycloak.svc.cluster.local
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: socialbook
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: socialbook-digest-scheduler
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
+    targetRevision: main
+    path: deploy/backend/chart
+    helm:
+      releaseName: socialbook-digest-scheduler
+      valueFiles:
+        - ../values/digest-scheduler.yaml
+      valuesObject:
+        env:
+          # In-cluster route to Keycloak for JWKS/token/admin calls (no hairpin via the public host).
+          KEYCLOAK_BACKCHANNEL_URL: http://keycloak.keycloak.svc.cluster.local
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: socialbook
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

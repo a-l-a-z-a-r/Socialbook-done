@@ -230,6 +230,77 @@ spec:
                 name: {{ .Values.services.emailWorker }}
                 port:
                   number: {{ .Values.ports.api }}
+          # Messaging services (digest-scheduler has no public routes).
+          - path: /api/import-jobs
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.services.importWorker }}
+                port:
+                  number: {{ .Values.ports.api }}
+          - path: /api/docs/import-worker
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.services.importWorker }}
+                port:
+                  number: {{ .Values.ports.api }}
+          - path: /api/timeline
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.services.feedFanout }}
+                port:
+                  number: {{ .Values.ports.api }}
+          - path: /api/docs/feed-fanout
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.services.feedFanout }}
+                port:
+                  number: {{ .Values.ports.api }}
+          - path: /api/moderation
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.services.moderationWorker }}
+                port:
+                  number: {{ .Values.ports.api }}
+          - path: /api/docs/moderation-worker
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.services.moderationWorker }}
+                port:
+                  number: {{ .Values.ports.api }}
+          - path: /api/search
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.services.searchIndexer }}
+                port:
+                  number: {{ .Values.ports.api }}
+          - path: /api/docs/search-indexer
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.services.searchIndexer }}
+                port:
+                  number: {{ .Values.ports.api }}
+          - path: /api/covers
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.services.coverThumbnailer }}
+                port:
+                  number: {{ .Values.ports.api }}
+          - path: /api/docs/cover-thumbnailer
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.services.coverThumbnailer }}
+                port:
+                  number: {{ .Values.ports.api }}
           - path: /
             pathType: Prefix
             backend:

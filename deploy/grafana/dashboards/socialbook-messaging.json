@@ -1,0 +1,771 @@
+{
+  "title": "Socialbook Messaging",
+  "uid": "socialbook-messaging",
+  "editable": true,
+  "schemaVersion": 38,
+  "refresh": "30s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "annotations": {
+    "list": []
+  },
+  "tags": [
+    "socialbook",
+    "rabbitmq"
+  ],
+  "panels": [
+    {
+      "type": "row",
+      "title": "RabbitMQ: the broker's view",
+      "id": 1,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": []
+    },
+    {
+      "datasource": "Prometheus",
+      "id": 2,
+      "title": "Messages waiting (ready) per queue",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 1
+      },
+      "targets": [
+        {
+          "expr": "sum by (queue) (rabbitmq_queue_messages_ready{queue!~\".*dead-letter\"})",
+          "legendFormat": "{{queue}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "description": "Backlog. Climbs when producers outrun consumers; should drain back to 0."
+    },
+    {
+      "datasource": "Prometheus",
+      "id": 3,
+      "title": "Messages in flight (unacked) per queue",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 1
+      },
+      "targets": [
+        {
+          "expr": "sum by (queue) (rabbitmq_queue_messages_unacked{queue!~\".*dead-letter\"})",
+          "legendFormat": "{{queue}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "description": "Delivered to a consumer, not yet acked. Capped by each consumer's prefetch."
+    },
+    {
+      "datasource": "Prometheus",
+      "id": 4,
+      "title": "Messages in per queue",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 9
+      },
+      "targets": [
+        {
+          "expr": "sum by (queue) (rate(rabbitmq_queue_exchange_messages_published_total{queue!~\".*dead-letter\"}[2m]))",
+          "legendFormat": "{{queue}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "description": "One event on socialbook.events lands in every queue bound to its topic: a review.created fills six queues."
+    },
+    {
+      "datasource": "Prometheus",
+      "id": 5,
+      "title": "Consumers per queue",
+      "type": "bargauge",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 9
+      },
+      "targets": [
+        {
+          "expr": "sum by (queue) (rabbitmq_queue_consumers{queue!~\".*dead-letter\"})",
+          "legendFormat": "{{queue}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "description": "0 means nobody is reading the queue (alert QueueHasNoConsumer)."
+    },
+    {
+      "datasource": "Prometheus",
+      "id": 6,
+      "title": "Dead-letter queues",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 17
+      },
+      "targets": [
+        {
+          "expr": "sum by (queue) (rabbitmq_queue_messages{queue=~\".*dead-letter\"})",
+          "legendFormat": "{{queue}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "description": "Messages that failed twice or were invalid. Should stay at 0; inspect them in the management UI."
+    },
+    {
+      "datasource": "Prometheus",
+      "id": 7,
+      "title": "Broker throughput",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 17
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(rabbitmq_global_messages_received_total[2m]))",
+          "legendFormat": "published",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(rabbitmq_global_messages_routed_total[2m]))",
+          "legendFormat": "routed",
+          "refId": "B"
+        },
+        {
+          "expr": "sum(rate(rabbitmq_global_messages_delivered_total[2m]))",
+          "legendFormat": "delivered",
+          "refId": "C"
+        },
+        {
+          "expr": "sum(rate(rabbitmq_global_messages_acknowledged_total[2m]))",
+          "legendFormat": "acked",
+          "refId": "D"
+        },
+        {
+          "expr": "sum(rate(rabbitmq_global_messages_redelivered_total[2m]))",
+          "legendFormat": "redelivered",
+          "refId": "E"
+        },
+        {
+          "expr": "sum(rate(rabbitmq_global_messages_dead_lettered_rejected_total[2m]))",
+          "legendFormat": "dead-lettered",
+          "refId": "F"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "description": "routed > published because one message is copied to several queues (fan-out)."
+    },
+    {
+      "type": "row",
+      "title": "Services: what the consumers do with the messages",
+      "id": 8,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 25
+      },
+      "panels": []
+    },
+    {
+      "datasource": "Prometheus",
+      "id": 9,
+      "title": "Events published by topic",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 26
+      },
+      "targets": [
+        {
+          "expr": "sum by (topic) (rate(socialbook_events_published_total{result=\"ok\"}[2m]))",
+          "legendFormat": "{{topic}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "datasource": "Prometheus",
+      "id": 10,
+      "title": "Messages handled by queue and result",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 26
+      },
+      "targets": [
+        {
+          "expr": "sum by (queue, result) (rate(socialbook_messages_handled_total[2m]))",
+          "legendFormat": "{{queue}} {{result}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "description": "acked = done; retried = failed once, requeued; dead_lettered = failed twice; invalid = broke the event contract."
+    },
+    {
+      "datasource": "Prometheus",
+      "id": 11,
+      "title": "Time waiting in RabbitMQ (p95)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 34
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, queue) (rate(socialbook_message_age_seconds_bucket[2m])))",
+          "legendFormat": "{{queue}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "description": "Publish -> start of handling. Grows with the backlog."
+    },
+    {
+      "datasource": "Prometheus",
+      "id": 12,
+      "title": "Handler time (p95)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 34
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, queue) (rate(socialbook_message_handle_seconds_bucket[2m])))",
+          "legendFormat": "{{queue}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "row",
+      "title": "Per service",
+      "id": 13,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 42
+      },
+      "panels": []
+    },
+    {
+      "datasource": "Prometheus",
+      "id": 14,
+      "title": "import-worker: jobs by result",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 43
+      },
+      "targets": [
+        {
+          "expr": "sum by (result) (rate(import_jobs_total[2m]))",
+          "legendFormat": "{{result}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "stacking": {
+              "mode": "normal"
+            },
+            "fillOpacity": 30
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "datasource": "Prometheus",
+      "id": 15,
+      "title": "import-worker: job duration p95",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 43
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(import_job_duration_seconds_bucket[2m])))",
+          "legendFormat": "p95",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "datasource": "Prometheus",
+      "id": 16,
+      "title": "import-worker: books imported",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 43
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(import_books_upserted_total[2m]))",
+          "legendFormat": "books/s",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "datasource": "Prometheus",
+      "id": 17,
+      "title": "feed-fanout: timelines per event",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 51
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(feed_fanout_recipients_bucket{kind=\"review\"}[2m])))",
+          "legendFormat": "p95",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(feed_fanout_recipients_sum{kind=\"review\"}[2m])) / sum(rate(feed_fanout_recipients_count{kind=\"review\"}[2m]))",
+          "legendFormat": "average",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "description": "1 review -> N timeline writes (author + followers)."
+    },
+    {
+      "datasource": "Prometheus",
+      "id": 18,
+      "title": "feed-fanout: review to timeline lag p95",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 51
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(feed_fanout_lag_seconds_bucket[2m])))",
+          "legendFormat": "p95",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "datasource": "Prometheus",
+      "id": 19,
+      "title": "feed-fanout: entries written / hidden",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 51
+      },
+      "targets": [
+        {
+          "expr": "sum by (kind) (rate(feed_timeline_entries_written_total[2m]))",
+          "legendFormat": "{{kind}}",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(feed_entries_hidden_total[2m]))",
+          "legendFormat": "hidden (flagged)",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "datasource": "Prometheus",
+      "id": 20,
+      "title": "moderation-worker: verdicts",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 59
+      },
+      "targets": [
+        {
+          "expr": "sum by (source, verdict) (rate(moderation_verdicts_total[2m]))",
+          "legendFormat": "{{source}} {{verdict}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "stacking": {
+              "mode": "normal"
+            },
+            "fillOpacity": 30
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "datasource": "Prometheus",
+      "id": 21,
+      "title": "moderation-worker: rules fired (total)",
+      "type": "bargauge",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 59
+      },
+      "targets": [
+        {
+          "expr": "sum by (reason) (moderation_reasons_total)",
+          "legendFormat": "{{reason}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "datasource": "Prometheus",
+      "id": 22,
+      "title": "search-indexer: review to searchable p95",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 67
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(search_index_lag_seconds_bucket[2m])))",
+          "legendFormat": "p95",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "datasource": "Prometheus",
+      "id": 23,
+      "title": "search-indexer: batch size",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 67
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(search_index_batch_size_sum[2m])) / sum(rate(search_index_batch_size_count[2m]))",
+          "legendFormat": "average",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(search_index_pending_documents)",
+          "legendFormat": "buffered now",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "description": "Under load batches fill up (fewer, larger writes); when quiet each review is written within 0.5 s."
+    },
+    {
+      "datasource": "Prometheus",
+      "id": 24,
+      "title": "search-indexer: documents",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 67
+      },
+      "targets": [
+        {
+          "expr": "sum by (operation) (rate(search_documents_indexed_total[2m]))",
+          "legendFormat": "{{operation}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "datasource": "Prometheus",
+      "id": 25,
+      "title": "cover-thumbnailer: results",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 75
+      },
+      "targets": [
+        {
+          "expr": "sum by (result) (rate(cover_thumbnails_total[2m]))",
+          "legendFormat": "{{result}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "stacking": {
+              "mode": "normal"
+            },
+            "fillOpacity": 30
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "datasource": "Prometheus",
+      "id": 26,
+      "title": "cover-thumbnailer: download vs resize p95",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 75
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(cover_download_seconds_bucket[2m])))",
+          "legendFormat": "download",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(cover_resize_seconds_bucket[2m])))",
+          "legendFormat": "resize (CPU)",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "datasource": "Prometheus",
+      "id": 27,
+      "title": "cover-thumbnailer: pods consuming",
+      "type": "stat",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 75
+      },
+      "targets": [
+        {
+          "expr": "sum(rabbitmq_queue_consumers{queue=\"socialbook.cover-thumbnails\"})",
+          "legendFormat": "consumers",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "description": "prefetch 1: to go faster, scale the Deployment; each new pod is one more competing consumer."
+    },
+    {
+      "datasource": "Prometheus",
+      "id": 28,
+      "title": "digest-scheduler: digests published",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 83
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(digest_events_published_total[5m]))",
+          "legendFormat": "per 5 min",
+          "refId": "A"
+        },
+        {
+          "expr": "sum by (result) (increase(digest_runs_total[1h]))",
+          "legendFormat": "runs: {{result}}",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "description": "A run publishes one digest.weekly per active reader at once: watch the e-mail queue fill and drain."
+    },
+    {
+      "datasource": "Prometheus",
+      "id": 29,
+      "title": "email-worker: e-mails by type and result",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 83
+      },
+      "targets": [
+        {
+          "expr": "sum by (type, result) (rate(email_notifications_total[2m]))",
+          "legendFormat": "{{type}} {{result}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      }
+    }
+  ]
+}

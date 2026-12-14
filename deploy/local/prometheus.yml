@@ -1,0 +1,36 @@
+# Local Prometheus for compose.yaml (profile "monitoring"). In the cluster,
+# deploy/prometheus discovers the same targets through pod annotations.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: socialbook
+    static_configs:
+      - targets:
+          - reviews:5000
+          - users:5000
+          - social:5000
+          - booklists:5000
+          - notifications:5000
+          - recommendations:5000
+          - email-worker:5000
+          - import-worker:5000
+          - feed-fanout:5000
+          - moderation-worker:5000
+          - search-indexer:5000
+          - cover-thumbnailer:5000
+          - digest-scheduler:5000
+    relabel_configs:
+      - source_labels: [__address__]
+        regex: ([^:]+):.*
+        target_label: app_kubernetes_io_name
+        replacement: socialbook-$1
+
+  - job_name: rabbitmq
+    metrics_path: /metrics/per-object
+    static_configs:
+      - targets: [rabbitmq:15692]

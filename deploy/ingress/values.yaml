@@ -14,6 +14,11 @@ services:
   booklists: socialbook-booklists
   recommendations: socialbook-recommendations
   emailWorker: socialbook-email-worker
+  importWorker: socialbook-import-worker
+  feedFanout: socialbook-feed-fanout
+  moderationWorker: socialbook-moderation-worker
+  searchIndexer: socialbook-search-indexer
+  coverThumbnailer: socialbook-cover-thumbnailer
   frontend: socialbook-frontend
 
 ports:
