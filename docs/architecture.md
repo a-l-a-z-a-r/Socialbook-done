@@ -1,6 +1,6 @@
 # SocialBook architecture
 
-SocialBook is a reading community: reviews and comments, shelves and recommendations, booklists, follows and notifications. This page is the map of the system. Details live in [API contracts](api.md), [Keycloak and authentication](keycloak.md), [database ownership](database.md) and [deployment](deployment.md).
+SocialBook is a reading community: reviews and comments, shelves and recommendations, booklists, follows and notifications. This page is the map of the system. Details live in [API contracts](https://github.com/a-l-a-z-a-r/Socialbook-Explained/blob/main/docs/api.md), [Keycloak and authentication](https://github.com/a-l-a-z-a-r/Socialbook-Explained/blob/main/docs/keycloak.md), [database ownership](https://github.com/a-l-a-z-a-r/Socialbook-Explained/blob/main/docs/database.md) and [deployment](https://github.com/a-l-a-z-a-r/Socialbook-Explained/blob/main/docs/deployment.md).
 
 Three interactive pages open in a browser: [request flows](architecture/request-flows.html) (what happens on the cluster when a user clicks something), [the backend split](architecture/split-microservices.html) (one project and image per service, and the flow of a change from push to rollout) and [the messaging services](architecture/messaging-services.html) (how one event travels through six queues, and what Prometheus and Grafana show about it).
 
@@ -12,7 +12,7 @@ Three interactive pages open in a browser: [request flows](architecture/request-
 | Backend | **Thirteen NestJS 10 microservices** (seven product APIs, six event-driven workers) (`apps/backend/services/*`), each with its own code, dependencies, Dockerfile, image and CI job, plus a small shared library (`apps/backend/libs/common`) |
 | Identity | Keycloak (OIDC, Authorization Code + PKCE), PostgreSQL-backed in Kubernetes |
 | Data | MongoDB, one logical database per service |
-| Messaging | RabbitMQ topic exchange `socialbook.events`, outbox relay, one queue per consumer, idempotent consumers, retry once then dead-letter queue (see [messaging](messaging.md)) |
+| Messaging | RabbitMQ topic exchange `socialbook.events`, outbox relay, one queue per consumer, idempotent consumers, retry once then dead-letter queue (see [messaging](https://github.com/a-l-a-z-a-r/Socialbook-Explained/blob/main/docs/messaging.md)) |
 | Delivery | Docker images per service, Helm charts, Argo CD (GitOps), Traefik ingress, cert-manager |
 | Observability | Prometheus scrapes `/metrics` on every service and RabbitMQ's per-queue metrics; Grafana dashboards *Socialbook Overview* and *Socialbook Messaging*; queue alerts |
 
@@ -187,16 +187,16 @@ flowchart LR
 2. The relay reads up to 50 pending comments per second (partial index) and publishes each with the comment ID as message ID. After RabbitMQ confirms, it clears the marker. A comment whose event fails schema validation is marked `notificationFailed` and skipped, so it cannot block later comments.
 3. Notifications validates the payload and message ID, upserts by event ID under a unique index, then acknowledges. Replays produce one notification. A write failure is retried once; a second failure (or an invalid message) goes to the dead-letter queue.
 4. The Notifications page polls every ten seconds while visible.
-5. The e-mail worker has **its own queue** bound to the same two routing keys, so a slow or broken SMTP server never delays in-app notifications. Per event it checks the delivery receipt (already sent?), the reader's opt-in, looks up the address in Keycloak, sends, then records the receipt keyed by message ID. Messages older than 24 h expire. See [e-mail notifications](email.md).
+5. The e-mail worker has **its own queue** bound to the same two routing keys, so a slow or broken SMTP server never delays in-app notifications. Per event it checks the delivery receipt (already sent?), the reader's opt-in, looks up the address in Keycloak, sends, then records the receipt keyed by message ID. Messages older than 24 h expire. See [e-mail notifications](https://github.com/a-l-a-z-a-r/Socialbook-Explained/blob/main/docs/email.md).
 6. The recommendations service consumes `review.created` into its own `ratings` collection (one row per reader and book, newer rating wins), so it never reads the reviews database. On an empty database it backfills once from the reviews service's internal `GET /api/internal/ratings`.
 
-7. Six more workers each consume their own queue: import-worker, feed-fanout, moderation-worker, search-indexer, cover-thumbnailer and digest-scheduler. Their queue settings, metrics and alerts are in [messaging, metrics and dashboards](messaging.md). Every consumer uses the same rules from `@socialbook/common/queue`: ack only after the handler finishes, retry once, then the dead-letter queue.
+7. Six more workers each consume their own queue: import-worker, feed-fanout, moderation-worker, search-indexer, cover-thumbnailer and digest-scheduler. Their queue settings, metrics and alerts are in [messaging, metrics and dashboards](https://github.com/a-l-a-z-a-r/Socialbook-Explained/blob/main/docs/messaging.md). Every consumer uses the same rules from `@socialbook/common/queue`: ack only after the handler finishes, retry once, then the dead-letter queue.
 
 This is at-least-once delivery with idempotent consumers. Booklist notifications are best-effort (bounded follower lookup).
 
 ## Read performance
 
-The feed uses a descending ObjectId cursor, a projection and a hard limit, so deep pages avoid offset scans. Reading activity uses the reader + timestamp index. `GET /api/recommendations` (reviews) blends the reader's genre averages with a small starter catalogue. `GET /api/suggestions` (recommendations service) does user-based collaborative filtering: it loads only readers who share at least one rated book (`{book: 1}` index, at most 500 candidates and 20 000 rows), scores agreement and returns books the closest readers loved; readers with no overlap get popular books instead. See [measurements](performance.md) and [how the filter works](#collaborative-filtering).
+The feed uses a descending ObjectId cursor, a projection and a hard limit, so deep pages avoid offset scans. Reading activity uses the reader + timestamp index. `GET /api/recommendations` (reviews) blends the reader's genre averages with a small starter catalogue. `GET /api/suggestions` (recommendations service) does user-based collaborative filtering: it loads only readers who share at least one rated book (`{book: 1}` index, at most 500 candidates and 20 000 rows), scores agreement and returns books the closest readers loved; readers with no overlap get popular books instead. See [measurements](https://github.com/a-l-a-z-a-r/Socialbook-Explained/blob/main/docs/performance.md) and [how the filter works](#collaborative-filtering).
 
 ## Collaborative filtering
 
@@ -211,9 +211,9 @@ The response says which strategy ran (`collaborative` or `popular`) and how many
 
 ## Known limits and next steps
 
-- `apps/frontend/src/App.jsx` holds routing and state; pages live in `views/`, shared UI in `components/`, and the API client, session handling and formatting in `lib/`. The browser has no Keycloak dependency: sign-in goes through the users service (see [Keycloak](keycloak.md#login-and-token-refresh)).
+- `apps/frontend/src/App.jsx` holds routing and state; pages live in `views/`, shared UI in `components/`, and the API client, session handling and formatting in `lib/`. The browser has no Keycloak dependency: sign-in goes through the users service (see [Keycloak](https://github.com/a-l-a-z-a-r/Socialbook-Explained/blob/main/docs/keycloak.md#login-and-token-refresh)).
 - Routing is duplicated between the Ingress and the Nginx template (see above).
 - Suggestions are computed per request (typically a few milliseconds at course scale, see the `recommendations_compute_seconds` metric). At much larger scale they would be precomputed per reader.
 - Single MongoDB and RabbitMQ instances are availability limits.
 - `/api/internal/*` relies on a shared key and on not being routed publicly. A NetworkPolicy or the optional mesh (`deploy/transport-security`) would add network-level isolation.
-- Deleting a Keycloak account leaves the user's content in MongoDB (see [privacy](privacy.md)).
+- Deleting a Keycloak account leaves the user's content in MongoDB (see [privacy](https://github.com/a-l-a-z-a-r/Socialbook-Explained/blob/main/docs/privacy.md)).

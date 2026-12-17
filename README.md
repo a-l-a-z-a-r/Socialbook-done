@@ -32,7 +32,7 @@ docker compose up --build --wait --wait-timeout 240
 node scripts/smoke-compose.mjs
 ```
 
-Add `--profile monitoring` to also run Prometheus (<http://localhost:9090>) and Grafana (<http://localhost:3000>, `admin` / `local-dev-grafana`) with the same dashboards and alerts as the cluster. The RabbitMQ management UI is at <http://localhost:15672> (`socialbook` / `local-dev-rabbit`). See [messaging, metrics and dashboards](docs/messaging.md).
+Add `--profile monitoring` to also run Prometheus (<http://localhost:9090>) and Grafana (<http://localhost:3000>, `admin` / `local-dev-grafana`) with the same dashboards and alerts as the cluster. The RabbitMQ management UI is at <http://localhost:15672> (`socialbook` / `local-dev-rabbit`). See [messaging, metrics and dashboards](https://github.com/a-l-a-z-a-r/Socialbook-Explained/blob/main/docs/messaging.md).
 
 Open <http://localhost:5173>, create an account and sign in with Keycloak. Locally every notification e-mail is caught by Mailpit at <http://localhost:8025> (admin console: <http://localhost:8081>, `local-admin` / `local-dev-keycloak`; local only).
 
@@ -55,6 +55,6 @@ scripts/        Compose smoke test, demo traffic generator
 
 ## Documentation
 
-- [Architecture](docs/architecture.md) · [Messaging, metrics and dashboards](docs/messaging.md) · [Keycloak and authentication](docs/keycloak.md) · [API contracts](docs/api.md)
-- [Database](docs/database.md) · [Performance](docs/performance.md) · [Deployment and certificates](docs/deployment.md) · [Hetzner evidence](docs/hetzner.md)
-- [Security, privacy and ethics](docs/privacy.md) · [E-mail notifications](docs/email.md) · [Proposal](docs/proposal.md)
+- [Architecture](docs/architecture.md) · [Messaging, metrics and dashboards](https://github.com/a-l-a-z-a-r/Socialbook-Explained/blob/main/docs/messaging.md) · [Keycloak and authentication](https://github.com/a-l-a-z-a-r/Socialbook-Explained/blob/main/docs/keycloak.md) · [API contracts](https://github.com/a-l-a-z-a-r/Socialbook-Explained/blob/main/docs/api.md)
+- [Database](https://github.com/a-l-a-z-a-r/Socialbook-Explained/blob/main/docs/database.md) · [Performance](https://github.com/a-l-a-z-a-r/Socialbook-Explained/blob/main/docs/performance.md) · [Deployment and certificates](https://github.com/a-l-a-z-a-r/Socialbook-Explained/blob/main/docs/deployment.md) · [Hetzner evidence](https://github.com/a-l-a-z-a-r/Socialbook-Explained/blob/main/docs/hetzner.md)
+- [Security, privacy and ethics](https://github.com/a-l-a-z-a-r/Socialbook-Explained/blob/main/docs/privacy.md) · [E-mail notifications](https://github.com/a-l-a-z-a-r/Socialbook-Explained/blob/main/docs/email.md) · [Proposal](https://github.com/a-l-a-z-a-r/Socialbook-Explained/blob/main/docs/proposal.md)

@@ -27,7 +27,7 @@ secretEnv:
   RABBITMQ_URL: { name: socialbook-data, key: RABBITMQ_URL }
   KEYCLOAK_ADMIN_CLIENT_SECRET: { name: socialbook-users, key: KEYCLOAK_ADMIN_CLIENT_SECRET }
   # The Gmail credentials live in a Secret created by hand, never in Git.
-  # See docs/email.md for the kubectl command. "optional" lets the pod start
+  # See Socialbook-Explained docs/email.md for the kubectl command. "optional" lets the pod start
   # without it; e-mail delivery then simply stays off.
   SMTP_USER: { name: socialbook-email, key: SMTP_USER, optional: true }
   SMTP_PASS: { name: socialbook-email, key: SMTP_PASS, optional: true }
