@@ -1,0 +1,111 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: socialbook-email-worker
+  labels:
+    app.kubernetes.io/name: socialbook-email-worker
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: socialbook-email-worker
+  ports:
+    - name: http
+      port: 5000
+      targetPort: 5000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: socialbook-email-worker
+  labels:
+    app.kubernetes.io/name: socialbook-email-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: socialbook-email-worker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: socialbook-email-worker
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "5000"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: socialbook-email-worker
+          image: "alazar111/socialbook-email-worker:ad0f41d99581b07f5afcbc75acdfe4217b8b5ff1"
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 5000
+          startupProbe:
+            httpGet: { path: /api/health, port: http }
+            failureThreshold: 30
+            periodSeconds: 5
+          readinessProbe:
+            httpGet: { path: /api/health, port: http }
+          livenessProbe:
+            httpGet: { path: /api/health, port: http }
+          resources:
+            limits:
+              memory: 256Mi
+            requests:
+              cpu: 50m
+              memory: 96Mi
+          env:
+            - name: APP_URL
+              value: "https://socialbook.204-168-223-99.nip.io"
+            - name: KEYCLOAK_ADMIN_CLIENT_ID
+              value: "socialbook-admin"
+            - name: KEYCLOAK_AUDIENCE
+              value: "socialbook"
+            - name: KEYCLOAK_PUBLIC_CLIENT_ID
+              value: "socialbook"
+            - name: KEYCLOAK_REALM
+              value: "Userenter"
+            - name: KEYCLOAK_URL
+              value: "https://keycloak.204-168-223-99.nip.io"
+            - name: MONGODB_DB
+              value: "email"
+            - name: SMTP_HOST
+              value: "smtp.gmail.com"
+            - name: SMTP_PORT
+              value: "465"
+            - name: SMTP_SECURE
+              value: "true"
+            - name: KEYCLOAK_ADMIN_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: socialbook-users
+                  key: KEYCLOAK_ADMIN_CLIENT_SECRET
+            - name: MAIL_FROM
+              valueFrom:
+                secretKeyRef:
+                  name: socialbook-email
+                  key: MAIL_FROM
+                  optional: true
+            - name: MONGODB_URI
+              valueFrom:
+                secretKeyRef:
+                  name: socialbook-data
+                  key: MONGODB_URI
+            - name: RABBITMQ_URL
+              valueFrom:
+                secretKeyRef:
+                  name: socialbook-data
+                  key: RABBITMQ_URL
+            - name: SMTP_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: socialbook-email
+                  key: SMTP_PASS
+                  optional: true
+            - name: SMTP_USER
+              valueFrom:
+                secretKeyRef:
+                  name: socialbook-email
+                  key: SMTP_USER
+                  optional: true

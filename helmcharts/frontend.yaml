@@ -1,0 +1,92 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: socialbook-frontend-runtime-config
+data:
+  runtime-config.js: |
+    window.socialbookConfig = {"keycloakClientId":"socialbook","keycloakRealm":"Userenter","keycloakUrl":"https://keycloak.204-168-223-99.nip.io"};
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: socialbook-frontend
+  labels:
+    app.kubernetes.io/name: socialbook-frontend
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: socialbook-frontend
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: socialbook-frontend
+  labels:
+    app.kubernetes.io/name: socialbook-frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: socialbook-frontend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: socialbook-frontend
+      annotations:
+        socialbook/rollout-id: "ad0f41d99581b07f5afcbc75acdfe4217b8b5ff1"
+        socialbook/config-checksum: "430c795104cd5d827caa8fcf13894344fca4840811cb8af21d02af12645a4e77"
+    spec:
+      containers:
+        - name: socialbook-frontend
+          image: "alazar111/socialbook-frontend:ad0f41d99581b07f5afcbc75acdfe4217b8b5ff1"
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 80
+          readinessProbe:
+            httpGet: { path: /, port: http }
+          volumeMounts:
+            - name: runtime-config
+              mountPath: /usr/share/nginx/html/runtime-config.js
+              subPath: runtime-config.js
+              readOnly: true
+          env:
+            - name: BOOKLISTS_UPSTREAM
+              value: "socialbook-booklists:5000"
+            - name: COVER_THUMBNAILER_UPSTREAM
+              value: "socialbook-cover-thumbnailer:5000"
+            - name: EMAIL_WORKER_UPSTREAM
+              value: "socialbook-email-worker:5000"
+            - name: FEED_FANOUT_UPSTREAM
+              value: "socialbook-feed-fanout:5000"
+            - name: IMPORT_WORKER_UPSTREAM
+              value: "socialbook-import-worker:5000"
+            - name: MODERATION_WORKER_UPSTREAM
+              value: "socialbook-moderation-worker:5000"
+            - name: NOTIFICATIONS_UPSTREAM
+              value: "socialbook-notifications:5000"
+            - name: RECOMMENDATIONS_UPSTREAM
+              value: "socialbook-recommendations:5000"
+            - name: REVIEWS_UPSTREAM
+              value: "socialbook-reviews:5000"
+            - name: SEARCH_INDEXER_UPSTREAM
+              value: "socialbook-search-indexer:5000"
+            - name: SOCIAL_UPSTREAM
+              value: "socialbook-social:5000"
+            - name: USERS_UPSTREAM
+              value: "socialbook-users:5000"
+            - name: VITE_KEYCLOAK_CLIENT_ID
+              value: "socialbook"
+            - name: VITE_KEYCLOAK_REALM
+              value: "Userenter"
+            - name: VITE_KEYCLOAK_URL
+              value: "https://keycloak.204-168-223-99.nip.io"
+      volumes:
+        - name: runtime-config
+          configMap:
+            name: socialbook-frontend-runtime-config

@@ -1,0 +1,96 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: socialbook-cover-thumbnailer
+  labels:
+    app.kubernetes.io/name: socialbook-cover-thumbnailer
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: socialbook-cover-thumbnailer
+  ports:
+    - name: http
+      port: 5000
+      targetPort: 5000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: socialbook-cover-thumbnailer
+  labels:
+    app.kubernetes.io/name: socialbook-cover-thumbnailer
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: socialbook-cover-thumbnailer
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: socialbook-cover-thumbnailer
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "5000"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: socialbook-cover-thumbnailer
+          image: "alazar111/socialbook-cover-thumbnailer:ad0f41d99581b07f5afcbc75acdfe4217b8b5ff1"
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 5000
+          startupProbe:
+            httpGet: { path: /api/health, port: http }
+            failureThreshold: 30
+            periodSeconds: 5
+          readinessProbe:
+            httpGet: { path: /api/health, port: http }
+          livenessProbe:
+            httpGet: { path: /api/health, port: http }
+          resources:
+            limits:
+              memory: 384Mi
+            requests:
+              cpu: 100m
+              memory: 128Mi
+          env:
+            - name: KEYCLOAK_AUDIENCE
+              value: "socialbook"
+            - name: KEYCLOAK_PUBLIC_CLIENT_ID
+              value: "socialbook"
+            - name: KEYCLOAK_REALM
+              value: "Userenter"
+            - name: KEYCLOAK_URL
+              value: "https://keycloak.204-168-223-99.nip.io"
+            - name: MONGODB_DB
+              value: "covers"
+            - name: MONGODB_URI
+              valueFrom:
+                secretKeyRef:
+                  name: socialbook-data
+                  key: MONGODB_URI
+            - name: RABBITMQ_URL
+              valueFrom:
+                secretKeyRef:
+                  name: socialbook-data
+                  key: RABBITMQ_URL
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: socialbook-cover-thumbnailer
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: socialbook-cover-thumbnailer
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

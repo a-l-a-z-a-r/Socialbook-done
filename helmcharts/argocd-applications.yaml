@@ -1,0 +1,416 @@
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: socialbook-hetzner
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
+    targetRevision: main
+    path: deploy/argocd/hetzner
+    directory:
+      recurse: false
+      exclude: root-app.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: false
+    syncOptions: [CreateNamespace=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: socialbook-reviews
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
+    targetRevision: main
+    path: deploy/backend/reviews
+    helm:
+      releaseName: socialbook-reviews
+      valuesObject:
+        env:
+          KEYCLOAK_REALM: Userenter
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: socialbook
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions: [CreateNamespace=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: socialbook-users
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
+    targetRevision: main
+    path: deploy/backend/users
+    helm:
+      releaseName: socialbook-users
+      valuesObject:
+        env:
+          KEYCLOAK_REALM: Userenter
+          APP_URL: https://socialbook.204-168-223-99.nip.io
+          ENABLE_GITHUB_LOGIN: "true"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: socialbook
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions: [CreateNamespace=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: socialbook-social
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
+    targetRevision: main
+    path: deploy/backend/social
+    helm:
+      releaseName: socialbook-social
+      valuesObject:
+        env:
+          KEYCLOAK_REALM: Userenter
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: socialbook
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions: [CreateNamespace=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: socialbook-notifications
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
+    targetRevision: main
+    path: deploy/backend/notifications
+    helm:
+      releaseName: socialbook-notifications
+      valuesObject:
+        env:
+          KEYCLOAK_REALM: Userenter
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: socialbook
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions: [CreateNamespace=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: socialbook-recommendations
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
+    targetRevision: main
+    path: deploy/backend/recommendations
+    helm:
+      releaseName: socialbook-recommendations
+      valuesObject:
+        env:
+          KEYCLOAK_REALM: Userenter
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: socialbook
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions: [CreateNamespace=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: socialbook-email-worker
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
+    targetRevision: main
+    path: deploy/backend/email-worker
+    helm:
+      releaseName: socialbook-email-worker
+      valuesObject:
+        env:
+          KEYCLOAK_REALM: Userenter
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: socialbook
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions: [CreateNamespace=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: socialbook-booklists
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
+    targetRevision: main
+    path: deploy/backend/booklists
+    helm:
+      releaseName: socialbook-booklists
+      valuesObject:
+        env:
+          KEYCLOAK_REALM: Userenter
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: socialbook
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions: [CreateNamespace=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: socialbook-frontend
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
+    targetRevision: main
+    path: deploy/frontend
+    helm:
+      releaseName: socialbook-frontend
+      valuesObject:
+        replicaCount: 1
+        env:
+          VITE_KEYCLOAK_REALM: Userenter
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: socialbook
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions: [CreateNamespace=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: socialbook-data
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
+    targetRevision: main
+    path: deploy/data
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: socialbook
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: false
+    syncOptions: [CreateNamespace=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: socialbook-ingress
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
+    targetRevision: main
+    path: deploy/ingress
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: socialbook
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions: [CreateNamespace=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: socialbook-import-worker
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
+    targetRevision: main
+    path: deploy/backend/import-worker
+    helm:
+      releaseName: socialbook-import-worker
+      valuesObject:
+        env:
+          KEYCLOAK_REALM: Userenter
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: socialbook
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions: [CreateNamespace=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: socialbook-feed-fanout
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
+    targetRevision: main
+    path: deploy/backend/feed-fanout
+    helm:
+      releaseName: socialbook-feed-fanout
+      valuesObject:
+        env:
+          KEYCLOAK_REALM: Userenter
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: socialbook
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions: [CreateNamespace=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: socialbook-moderation-worker
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
+    targetRevision: main
+    path: deploy/backend/moderation-worker
+    helm:
+      releaseName: socialbook-moderation-worker
+      valuesObject:
+        env:
+          KEYCLOAK_REALM: Userenter
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: socialbook
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions: [CreateNamespace=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: socialbook-search-indexer
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
+    targetRevision: main
+    path: deploy/backend/search-indexer
+    helm:
+      releaseName: socialbook-search-indexer
+      valuesObject:
+        env:
+          KEYCLOAK_REALM: Userenter
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: socialbook
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions: [CreateNamespace=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: socialbook-cover-thumbnailer
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
+    targetRevision: main
+    path: deploy/backend/cover-thumbnailer
+    helm:
+      releaseName: socialbook-cover-thumbnailer
+      valuesObject:
+        env:
+          KEYCLOAK_REALM: Userenter
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: socialbook
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions: [CreateNamespace=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: socialbook-digest-scheduler
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
+    targetRevision: main
+    path: deploy/backend/digest-scheduler
+    helm:
+      releaseName: socialbook-digest-scheduler
+      valuesObject:
+        env:
+          KEYCLOAK_REALM: Userenter
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: socialbook
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions: [CreateNamespace=true]
