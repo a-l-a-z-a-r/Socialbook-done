@@ -6,7 +6,7 @@ accounts, passwords and e-mail addresses live only in Keycloak's PostgreSQL.
 
 How to read the diagrams:
 
-- `PK` primary key, `UK` unique, `FK` a reference to another collection.
+- `PK` primary key, `FK` a reference to another collection in the same database; unique fields say so in their note.
 - Relations are drawn only **inside** a database. A field such as
   `notifications.reviewId` or `ratings.user` is a plain string that points into
   another service; the owning service checks it, and there is no foreign key,
@@ -46,9 +46,8 @@ outbox flags that publish `review.commented`.
 ```mermaid
 erDiagram
     REVIEWS ||--o{ COMMENTS : "has"
-    COMMENTS ||--o{ COMMENTS : "replies"
     REVIEWS {
-        ObjectId _id PK
+        ObjectId id PK
         string user "Keycloak username"
         string book "indexed"
         number rating "1 to 5"
@@ -60,11 +59,11 @@ erDiagram
         date created_at "indexed"
     }
     COMMENTS {
-        ObjectId _id PK
+        ObjectId id PK
         string reviewId FK
         string user "Keycloak username"
         string message
-        string parentCommentId FK "optional"
+        string parentCommentId FK "optional, reply to a comment"
         string notificationTarget "hidden"
         boolean notificationPending "hidden, outbox"
         boolean notificationFailed "hidden"
@@ -83,8 +82,8 @@ Profile pictures only; the account itself is in Keycloak.
 ```mermaid
 erDiagram
     PROFILES {
-        ObjectId _id PK
-        string username UK "Keycloak username"
+        ObjectId id PK
+        string username "unique, Keycloak username"
         string imageUrl "optional"
         date createdAt
         date updatedAt
@@ -98,7 +97,7 @@ Who follows whom: one document per follow.
 ```mermaid
 erDiagram
     FRIENDS {
-        ObjectId _id PK
+        ObjectId id PK
         string ownerId "Keycloak username, follower"
         string friendId "Keycloak username, followed"
         date createdAt
@@ -116,7 +115,7 @@ Reading lists and the books in them.
 erDiagram
     BOOKLISTS ||--o{ BOOKLISTITEMS : "contains"
     BOOKLISTS {
-        ObjectId _id PK
+        ObjectId id PK
         string ownerId "Keycloak username"
         string name
         string description "optional"
@@ -127,7 +126,7 @@ erDiagram
         date updatedAt
     }
     BOOKLISTITEMS {
-        ObjectId _id PK
+        ObjectId id PK
         string booklistId FK
         string bookId
         string addedById "Keycloak username"
@@ -147,7 +146,7 @@ Each reader's inbox, written from `review.commented` and `booklist.updated`.
 ```mermaid
 erDiagram
     NOTIFICATIONS {
-        ObjectId _id PK
+        ObjectId id PK
         string user "Keycloak username, recipient"
         string actor "optional"
         string message "optional"
@@ -156,7 +155,7 @@ erDiagram
         string booklistId "optional, owned by booklists"
         string commentId "optional, owned by reviews"
         boolean read "default false"
-        string sourceEventId UK "hidden, sparse"
+        string sourceEventId "unique, hidden, sparse"
         date created_at
     }
 ```
@@ -170,7 +169,7 @@ Its own copy of ratings, built from `review.created`, for "readers like you".
 ```mermaid
 erDiagram
     RATINGS {
-        ObjectId _id PK
+        ObjectId id PK
         string user "Keycloak username"
         string book "indexed"
         string genre "optional"
@@ -189,14 +188,14 @@ looks them up in Keycloak when it sends.
 ```mermaid
 erDiagram
     EMAIL_PREFERENCES {
-        ObjectId _id PK
-        string user UK "Keycloak username"
+        ObjectId id PK
+        string user "unique, Keycloak username"
         boolean enabled "default false"
         date updated_at
     }
     EMAIL_DELIVERIES {
-        ObjectId _id PK
-        string sourceEventId UK
+        ObjectId id PK
+        string sourceEventId "unique"
         string user "Keycloak username"
         string type "event topic"
         date sentAt "TTL 30 days"
@@ -212,8 +211,8 @@ Import jobs from `import.requested` and the book catalogue from Open Library.
 ```mermaid
 erDiagram
     IMPORT_JOBS {
-        ObjectId _id PK
-        string sourceEventId UK
+        ObjectId id PK
+        string sourceEventId "unique"
         string query
         string source "optional"
         string status "job status"
@@ -223,10 +222,10 @@ erDiagram
         date updatedAt
     }
     CATALOG_BOOKS {
-        ObjectId _id PK
-        string key UK "Open Library key"
+        ObjectId id PK
+        string key "unique, Open Library key"
         string title "text index"
-        string_array authors "text index"
+        array authors "text index"
         number firstPublishYear "optional"
         string coverUrl "optional"
         date createdAt
@@ -247,7 +246,7 @@ Per-reader timelines written by fanning out `review.created` and
 erDiagram
     TIMELINE_ENTRIES }o--o| FLAGGED_REVIEWS : "hidden when flagged"
     TIMELINE_ENTRIES {
-        ObjectId _id PK
+        ObjectId id PK
         string owner "Keycloak username, timeline owner"
         string actor "Keycloak username"
         string kind "review or booklist"
@@ -261,8 +260,8 @@ erDiagram
         date createdAt
     }
     FLAGGED_REVIEWS {
-        ObjectId _id PK
-        string reviewId UK "owned by reviews"
+        ObjectId id PK
+        string reviewId "unique, owned by reviews"
     }
 ```
 
@@ -276,13 +275,13 @@ Rule-based flags (blocked words, too many links, shouting, repeated characters).
 ```mermaid
 erDiagram
     FLAGS {
-        ObjectId _id PK
-        string sourceEventId UK
+        ObjectId id PK
+        string sourceEventId "unique"
         string reviewId "owned by reviews"
         string commentId "optional, owned by reviews"
         string user "Keycloak username"
         string source "review or comment"
-        string_array reasons
+        array reasons
         date createdAt "indexed"
         date updatedAt
     }
@@ -296,8 +295,8 @@ A searchable copy of each review. Flagged reviews are left out of results.
 erDiagram
     SEARCH_DOCUMENTS }o--o| FLAGGED_REVIEWS : "excluded when flagged"
     SEARCH_DOCUMENTS {
-        ObjectId _id PK
-        string reviewId UK "owned by reviews"
+        ObjectId id PK
+        string reviewId "unique, owned by reviews"
         string user "Keycloak username"
         string book "text index"
         string genre "optional"
@@ -307,8 +306,8 @@ erDiagram
         date indexedAt
     }
     FLAGGED_REVIEWS {
-        ObjectId _id PK
-        string reviewId UK "owned by reviews"
+        ObjectId id PK
+        string reviewId "unique, owned by reviews"
     }
 ```
 
@@ -319,8 +318,8 @@ WebP cover thumbnails, one per cover URL.
 ```mermaid
 erDiagram
     THUMBNAILS {
-        ObjectId _id PK
-        string hash UK "hash of the source URL"
+        ObjectId id PK
+        string hash "unique, hash of the source URL"
         string sourceUrl
         binary data "WebP image"
         number originalBytes
@@ -337,16 +336,16 @@ publishes `digest.weekly`.
 erDiagram
     WEEKLY_REVIEWS }o--|| DIGEST_RUNS : "summed by weekStart"
     WEEKLY_REVIEWS {
-        ObjectId _id PK
-        string sourceEventId UK
+        ObjectId id PK
+        string sourceEventId "unique"
         string weekStart "indexed"
         string user "Keycloak username"
         string book
         number rating
     }
     DIGEST_RUNS {
-        ObjectId _id PK
-        string weekStart UK
+        ObjectId id PK
+        string weekStart "unique"
         number recipients
         date ranAt
     }
@@ -365,7 +364,7 @@ erDiagram
     KEYCLOAK_ROLE ||--o{ USER_ROLE_MAPPING : "granted by"
     USER_ENTITY {
         uuid id PK
-        text username UK
+        text username "unique"
         text email "the only copy of the address"
         boolean enabled "set by admin"
         uuid realm_id
