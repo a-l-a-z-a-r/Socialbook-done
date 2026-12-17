@@ -1,0 +1,6 @@
+apiVersion: v2
+name: socialbook-cover-thumbnailer
+description: "SocialBook cover-thumbnailer: WebP cover thumbnails"
+type: application
+version: 0.1.0
+appVersion: "1.0"

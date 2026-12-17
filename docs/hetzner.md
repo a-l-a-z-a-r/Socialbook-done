@@ -28,7 +28,7 @@ Each service runs in its own Kubernetes Deployment and Pod. Each backend image s
 The node follows GitHub `main`: **what is on `main` is what runs on the server.**
 
 1. A push to `main` runs CI (tests, coverage gate, Helm lint, Compose smoke test).
-2. On success, `docker-publish.yml` pushes `alazar111/socialbook-<service>:<commit SHA>` to Docker Hub and commits the new tags into `deploy/backend/values/*.yaml` and `deploy/frontend/values.yaml`.
+2. On success, `docker-publish.yml` pushes `alazar111/socialbook-<service>:<commit SHA>` to Docker Hub and commits the new tags into `deploy/backend/*/values.yaml` and `deploy/frontend/values.yaml`.
 3. Argo CD on the node (root app [`socialbook-hetzner`](../deploy/argocd/hetzner/root-app.yaml), children in [`apps.yaml`](../deploy/argocd/hetzner/apps.yaml)) polls `main` and rolls out the changed Deployments. The rolling update keeps the old pod serving until the new one passes its readiness probe.
 
 The only node-specific setting is the Keycloak realm `Userenter` (see [Keycloak](keycloak.md#environments)). Secrets and database backups stay on the node, outside Git. The `keycloak`, `socialbook-grafana` and `socialbook-prometheus` applications also track `main` directly. The earlier in-cluster Git endpoint (`deploy/argocd/hetzner/git-source`) is no longer used.

@@ -15,7 +15,7 @@ For the reliability demo, create a review as one account, stop the local broker 
 
 ## Kubernetes and Argo CD
 
-The [Argo CD root app](../deploy/argocd/bootstrap-app.yaml) tracks the [application definitions](../deploy/argocd). They deploy the thirteen backend services, MongoDB and RabbitMQ, React and Nginx, Keycloak and PostgreSQL, ingress, Prometheus, and Grafana. The repository currently targets the existing SocialBook IP-derived hosts. Update [the ingress values](../deploy/ingress/values.yaml), [Keycloak values](../deploy/keycloak/values.yaml), [frontend values](../deploy/frontend/values.yaml), and the [per-service API values](../deploy/backend/values) together when changing domains.
+The [Argo CD root app](../deploy/argocd/bootstrap-app.yaml) tracks the [application definitions](../deploy/argocd). They deploy the thirteen backend services, MongoDB and RabbitMQ, React and Nginx, Keycloak and PostgreSQL, ingress, Prometheus, and Grafana. The repository currently targets the existing SocialBook IP-derived hosts. Update [the ingress values](../deploy/ingress/values.yaml), [Keycloak values](../deploy/keycloak/values.yaml), [frontend values](../deploy/frontend/values.yaml), and the [per-service charts](../deploy/backend) (`values.yaml` in each) together when changing domains.
 
 ### Provision the environment
 

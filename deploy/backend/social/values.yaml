@@ -1,0 +1,34 @@
+image:
+  repository: alazar111/socialbook-social
+  tag: ad0f41d99581b07f5afcbc75acdfe4217b8b5ff1
+  pullPolicy: Always
+
+replicaCount: 1
+
+service:
+  type: ClusterIP
+  port: 5000
+
+env:
+  MONGODB_DB: social
+  KEYCLOAK_URL: https://keycloak.204-168-223-99.nip.io
+  KEYCLOAK_REALM: socialbook
+  KEYCLOAK_PUBLIC_CLIENT_ID: socialbook
+  KEYCLOAK_AUDIENCE: socialbook
+  BOOKLISTS_SERVICE_URL: http://socialbook-booklists:5000
+
+secretEnv:
+  MONGODB_URI: { name: socialbook-data, key: MONGODB_URI }
+  INTERNAL_API_KEY: { name: socialbook-data, key: INTERNAL_API_KEY }
+
+resources:
+  requests: { cpu: 50m, memory: 96Mi }
+  limits: { memory: 256Mi }
+
+# Optional HPA (templates/hpa.yaml). When enabled, replicaCount is ignored so
+# Argo CD self-heal does not fight the autoscaler.
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 70

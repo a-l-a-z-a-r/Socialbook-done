@@ -8,10 +8,9 @@ spec:
   source:
     repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
     targetRevision: main
-    path: deploy/backend/chart
+    path: deploy/backend/reviews
     helm:
       releaseName: socialbook-reviews
-      valueFiles: [../values/reviews.yaml]
       valuesObject:
         env:
           # The live Keycloak realm on this node (see docs/keycloak.md).
@@ -35,10 +34,9 @@ spec:
   source:
     repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
     targetRevision: main
-    path: deploy/backend/chart
+    path: deploy/backend/users
     helm:
       releaseName: socialbook-users
-      valueFiles: [../values/users.yaml]
       valuesObject:
         env:
           # The live Keycloak realm on this node (see docs/keycloak.md).
@@ -66,10 +64,9 @@ spec:
   source:
     repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
     targetRevision: main
-    path: deploy/backend/chart
+    path: deploy/backend/social
     helm:
       releaseName: socialbook-social
-      valueFiles: [../values/social.yaml]
       valuesObject:
         env:
           # The live Keycloak realm on this node (see docs/keycloak.md).
@@ -93,10 +90,9 @@ spec:
   source:
     repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
     targetRevision: main
-    path: deploy/backend/chart
+    path: deploy/backend/notifications
     helm:
       releaseName: socialbook-notifications
-      valueFiles: [../values/notifications.yaml]
       valuesObject:
         env:
           # The live Keycloak realm on this node (see docs/keycloak.md).
@@ -120,10 +116,9 @@ spec:
   source:
     repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
     targetRevision: main
-    path: deploy/backend/chart
+    path: deploy/backend/recommendations
     helm:
       releaseName: socialbook-recommendations
-      valueFiles: [../values/recommendations.yaml]
       valuesObject:
         env:
           # The live Keycloak realm on this node (see docs/keycloak.md).
@@ -147,10 +142,9 @@ spec:
   source:
     repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
     targetRevision: main
-    path: deploy/backend/chart
+    path: deploy/backend/email-worker
     helm:
       releaseName: socialbook-email-worker
-      valueFiles: [../values/email-worker.yaml]
       valuesObject:
         env:
           # The live Keycloak realm on this node (see docs/keycloak.md).
@@ -174,10 +168,9 @@ spec:
   source:
     repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
     targetRevision: main
-    path: deploy/backend/chart
+    path: deploy/backend/booklists
     helm:
       releaseName: socialbook-booklists
-      valueFiles: [../values/booklists.yaml]
       valuesObject:
         env:
           # The live Keycloak realm on this node (see docs/keycloak.md).
@@ -267,10 +260,9 @@ spec:
   source:
     repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
     targetRevision: main
-    path: deploy/backend/chart
+    path: deploy/backend/import-worker
     helm:
       releaseName: socialbook-import-worker
-      valueFiles: [../values/import-worker.yaml]
       valuesObject:
         env:
           # The live Keycloak realm on this node (see docs/keycloak.md).
@@ -294,10 +286,9 @@ spec:
   source:
     repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
     targetRevision: main
-    path: deploy/backend/chart
+    path: deploy/backend/feed-fanout
     helm:
       releaseName: socialbook-feed-fanout
-      valueFiles: [../values/feed-fanout.yaml]
       valuesObject:
         env:
           # The live Keycloak realm on this node (see docs/keycloak.md).
@@ -321,10 +312,9 @@ spec:
   source:
     repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
     targetRevision: main
-    path: deploy/backend/chart
+    path: deploy/backend/moderation-worker
     helm:
       releaseName: socialbook-moderation-worker
-      valueFiles: [../values/moderation-worker.yaml]
       valuesObject:
         env:
           # The live Keycloak realm on this node (see docs/keycloak.md).
@@ -348,10 +338,9 @@ spec:
   source:
     repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
     targetRevision: main
-    path: deploy/backend/chart
+    path: deploy/backend/search-indexer
     helm:
       releaseName: socialbook-search-indexer
-      valueFiles: [../values/search-indexer.yaml]
       valuesObject:
         env:
           # The live Keycloak realm on this node (see docs/keycloak.md).
@@ -375,10 +364,9 @@ spec:
   source:
     repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
     targetRevision: main
-    path: deploy/backend/chart
+    path: deploy/backend/cover-thumbnailer
     helm:
       releaseName: socialbook-cover-thumbnailer
-      valueFiles: [../values/cover-thumbnailer.yaml]
       valuesObject:
         env:
           # The live Keycloak realm on this node (see docs/keycloak.md).
@@ -402,10 +390,9 @@ spec:
   source:
     repoURL: https://github.com/a-l-a-z-a-r/Socialbook-done.git
     targetRevision: main
-    path: deploy/backend/chart
+    path: deploy/backend/digest-scheduler
     helm:
       releaseName: socialbook-digest-scheduler
-      valueFiles: [../values/digest-scheduler.yaml]
       valuesObject:
         env:
           # The live Keycloak realm on this node (see docs/keycloak.md).

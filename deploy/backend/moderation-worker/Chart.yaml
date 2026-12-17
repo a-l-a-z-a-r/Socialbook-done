@@ -1,0 +1,6 @@
+apiVersion: v2
+name: socialbook-moderation-worker
+description: "SocialBook moderation-worker: Rule-based checks of reviews and comments"
+type: application
+version: 0.1.0
+appVersion: "1.0"

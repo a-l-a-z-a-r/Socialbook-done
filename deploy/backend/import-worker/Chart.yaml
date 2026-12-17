@@ -1,0 +1,6 @@
+apiVersion: v2
+name: socialbook-import-worker
+description: "SocialBook import-worker: Background book imports from Open Library"
+type: application
+version: 0.1.0
+appVersion: "1.0"

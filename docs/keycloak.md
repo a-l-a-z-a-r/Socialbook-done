@@ -104,7 +104,7 @@ Services validate this configuration at startup and refuse to start if it is inc
 | --- | --- |
 | `KEYCLOAK_ADMIN_CLIENT_ID` | Service-account client, `socialbook-admin` |
 | `KEYCLOAK_ADMIN_CLIENT_SECRET` | Its secret (Secret `socialbook-users` in k8s). The service-account token is cached until shortly before expiry. |
-| `ENABLE_PASSWORD_LOGIN` | `true` enables `POST /api/login` (password grant), used by the in-app sign-in form. Requires Direct Access Grants on the client. On by default in `deploy/backend/values/users.yaml`. |
+| `ENABLE_PASSWORD_LOGIN` | `true` enables `POST /api/login` (password grant), used by the in-app sign-in form. Requires Direct Access Grants on the client. On by default in `deploy/backend/users/values.yaml`. |
 | `ENABLE_GITHUB_LOGIN` | `true` enables the in-app "Continue with GitHub" button and `/api/login/github*`. Requires a GitHub identity provider in the realm. |
 | `KEYCLOAK_GITHUB_IDP_ALIAS` | Alias of that identity provider (default `github`) |
 | `APP_URL` | Public app origin for the GitHub redirect URI, e.g. `https://socialbook.example`. Without it the origin comes from `X-Forwarded-Proto`/`Host`. |

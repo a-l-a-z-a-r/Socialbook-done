@@ -1,0 +1,32 @@
+image:
+  repository: alazar111/socialbook-cover-thumbnailer
+  tag: ad0f41d99581b07f5afcbc75acdfe4217b8b5ff1
+  pullPolicy: Always
+
+replicaCount: 1
+
+service:
+  type: ClusterIP
+  port: 5000
+
+env:
+  MONGODB_DB: covers
+  KEYCLOAK_URL: https://keycloak.204-168-223-99.nip.io
+  KEYCLOAK_REALM: socialbook
+  KEYCLOAK_PUBLIC_CLIENT_ID: socialbook
+  KEYCLOAK_AUDIENCE: socialbook
+
+secretEnv:
+  MONGODB_URI: { name: socialbook-data, key: MONGODB_URI }
+  RABBITMQ_URL: { name: socialbook-data, key: RABBITMQ_URL }
+
+# Resizing images is CPU work: give it room, and let the HPA add pods (more
+# competing consumers on socialbook.cover-thumbnails) when CPU stays above 70 %.
+resources:
+  requests: { cpu: 100m, memory: 128Mi }
+  limits: { memory: 384Mi }
+autoscaling:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 70

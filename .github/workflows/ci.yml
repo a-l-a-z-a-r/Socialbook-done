@@ -97,7 +97,7 @@ jobs:
             helm lint "deploy/$chart"
           done
           for service in reviews users social notifications booklists recommendations email-worker import-worker feed-fanout moderation-worker search-indexer cover-thumbnailer digest-scheduler; do
-            helm lint deploy/backend/chart -f "deploy/backend/values/$service.yaml"
+            helm lint "deploy/backend/$service"
           done
 
   smoke-compose:

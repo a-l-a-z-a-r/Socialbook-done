@@ -36,7 +36,7 @@ jobs:
             if [ "$svc" = frontend ]; then
               values=deploy/frontend/values.yaml; paths="apps/frontend"
             else
-              values=deploy/backend/values/$svc.yaml; paths="apps/backend/services/$svc apps/backend/libs/common"
+              values=deploy/backend/$svc/values.yaml; paths="apps/backend/services/$svc apps/backend/libs/common"
             fi
             deployed=$(grep -m1 -E '^\s*tag:' "$values" | awk '{print $2}' | tr -d '"')
             if git cat-file -e "$deployed^{commit}" 2>/dev/null && git diff --quiet "$deployed" "$BUILD_SHA" -- $paths; then
@@ -98,7 +98,7 @@ jobs:
 
           sha = os.environ["BUILD_SHA"]
           for component in json.loads(os.environ["COMPONENTS"]):
-              path = Path("deploy/frontend/values.yaml" if component == "frontend" else f"deploy/backend/values/{component}.yaml")
+              path = Path("deploy/frontend/values.yaml" if component == "frontend" else f"deploy/backend/{component}/values.yaml")
               updated = []
               for line in path.read_text().splitlines():
                   stripped = line.strip()
@@ -117,7 +117,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add deploy/backend/values/*.yaml deploy/frontend/values.yaml
+          git add deploy/backend/*/values.yaml deploy/frontend/values.yaml
           git fetch origin main
           if [ "$(git rev-parse origin/main)" != "$BUILD_SHA" ]; then
             echo "Deployment tags skipped because main has advanced"

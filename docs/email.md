@@ -65,7 +65,7 @@ The toggle is on the reader's own profile page in the web app.
 
 3. Check `GET /api/email-preferences/health` says `"smtp": "configured"`.
 
-Host, port and TLS mode are in `deploy/backend/values/email-worker.yaml` (`smtp.gmail.com`, port 465, implicit TLS). `SMTP_REQUIRE_TLS` defaults to true, so the worker never falls back to plain text. Gmail limits a personal account to roughly 500 messages a day, which is plenty for the course; a real deployment would use a transactional e-mail provider.
+Host, port and TLS mode are in `deploy/backend/email-worker/values.yaml` (`smtp.gmail.com`, port 465, implicit TLS). `SMTP_REQUIRE_TLS` defaults to true, so the worker never falls back to plain text. Gmail limits a personal account to roughly 500 messages a day, which is plenty for the course; a real deployment would use a transactional e-mail provider.
 
 ## Configuration reference
 
