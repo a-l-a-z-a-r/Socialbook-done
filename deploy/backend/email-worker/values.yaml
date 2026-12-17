@@ -17,10 +17,10 @@ env:
   KEYCLOAK_AUDIENCE: socialbook
   KEYCLOAK_ADMIN_CLIENT_ID: socialbook-admin
   APP_URL: https://socialbook.204-168-223-99.nip.io
-  # Gmail over implicit TLS. Change for another provider.
+  # Gmail on 587 with STARTTLS (required by the mailer). Hetzner blocks outgoing 465 and 25.
   SMTP_HOST: smtp.gmail.com
-  SMTP_PORT: "465"
-  SMTP_SECURE: "true"
+  SMTP_PORT: "587"
+  SMTP_SECURE: "false"
 
 secretEnv:
   MONGODB_URI: { name: socialbook-data, key: MONGODB_URI }
