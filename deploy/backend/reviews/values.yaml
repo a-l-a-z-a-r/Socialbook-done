@@ -1,6 +1,6 @@
 image:
   repository: alazar111/socialbook-reviews
-  tag: ad0f41d99581b07f5afcbc75acdfe4217b8b5ff1
+  tag: a8d8175a0104c7ec23d62355802c03a3b70778a7
   pullPolicy: Always
 
 replicaCount: 1
