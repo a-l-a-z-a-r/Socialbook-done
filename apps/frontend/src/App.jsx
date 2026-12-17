@@ -41,6 +41,8 @@ const App = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [path, setPath] = useState(window.location.pathname);
   const [focusReviewId, setFocusReviewId] = useState('');
+  const reviewLinkMatch = path.match(/^\/review\/([^/]+)$/);
+  const linkedReviewId = reviewLinkMatch ? decodeURIComponent(reviewLinkMatch[1]) : '';
 
   const [feed, setFeed] = useState([]);
   const [feedSource, setFeedSource] = useState('feed');
@@ -218,8 +220,6 @@ const App = () => {
   const profileUsername = profileMatch ? decodeURIComponent(profileMatch[1]) : '';
   const bookMatch = path.match(/^\/book\/(.+)$/);
   const bookTitle = bookMatch ? decodeURIComponent(bookMatch[1]) : '';
-  const reviewLinkMatch = path.match(/^\/review\/([^/]+)$/);
-  const linkedReviewId = reviewLinkMatch ? decodeURIComponent(reviewLinkMatch[1]) : '';
   const isFriendsView = path === '/friends';
   const isNotificationsView = path === '/notifications';
   const isBooklistsView = path === BOOKLISTS_PATH;
