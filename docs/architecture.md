@@ -183,37 +183,3 @@ flowchart LR
   X -->|digest.weekly| EQ
 ```
 
-1. Reviews writes the comment and its pending-notification marker in one MongoDB document, so the write succeeds even when the broker is down.
-2. The relay reads up to 50 pending comments per second (partial index) and publishes each with the comment ID as message ID. After RabbitMQ confirms, it clears the marker. A comment whose event fails schema validation is marked `notificationFailed` and skipped, so it cannot block later comments.
-3. Notifications validates the payload and message ID, upserts by event ID under a unique index, then acknowledges. Replays produce one notification. A write failure is retried once; a second failure (or an invalid message) goes to the dead-letter queue.
-4. The Notifications page polls every ten seconds while visible.
-5. The e-mail worker has **its own queue** bound to the same two routing keys, so a slow or broken SMTP server never delays in-app notifications. Per event it checks the delivery receipt (already sent?), the reader's opt-in, looks up the address in Keycloak, sends, then records the receipt keyed by message ID. Messages older than 24 h expire. See [e-mail notifications](https://github.com/a-l-a-z-a-r/Socialbook-Explained/blob/main/docs/email.md).
-6. The recommendations service consumes `review.created` into its own `ratings` collection (one row per reader and book, newer rating wins), so it never reads the reviews database. On an empty database it backfills once from the reviews service's internal `GET /api/internal/ratings`.
-
-7. Six more workers each consume their own queue: import-worker, feed-fanout, moderation-worker, search-indexer, cover-thumbnailer and digest-scheduler. Their queue settings, metrics and alerts are in [messaging, metrics and dashboards](https://github.com/a-l-a-z-a-r/Socialbook-Explained/blob/main/docs/messaging.md). Every consumer uses the same rules from `@socialbook/common/queue`: ack only after the handler finishes, retry once, then the dead-letter queue.
-
-This is at-least-once delivery with idempotent consumers. Booklist notifications are best-effort (bounded follower lookup).
-
-## Read performance
-
-The feed uses a descending ObjectId cursor, a projection and a hard limit, so deep pages avoid offset scans. Reading activity uses the reader + timestamp index. `GET /api/recommendations` (reviews) blends the reader's genre averages with a small starter catalogue. `GET /api/suggestions` (recommendations service) does user-based collaborative filtering: it loads only readers who share at least one rated book (`{book: 1}` index, at most 500 candidates and 20 000 rows), scores agreement and returns books the closest readers loved; readers with no overlap get popular books instead. See [measurements](https://github.com/a-l-a-z-a-r/Socialbook-Explained/blob/main/docs/performance.md) and [how the filter works](#collaborative-filtering).
-
-## Collaborative filtering
-
-Implemented in `src/recommendations/collaborative-filter.ts`, short enough to read top to bottom:
-
-1. **Agreement** between two readers over the books both rated: `1 - average |star difference| / 4`. Same stars = 1, 1 vs 5 = 0.
-2. **Confidence**: one shared book is weak evidence, so agreement is multiplied by `shared / (shared + 2)`.
-3. **Neighbours**: readers with agreement ≥ 0.5, the 25 highest weights.
-4. **Prediction** for each book a neighbour rated and you did not: the weight-averaged stars. Books predicted below 3.5 are dropped; the rest are sorted by prediction, then by number of supporting readers.
-
-The response says which strategy ran (`collaborative` or `popular`) and how many similar readers it used, and each suggestion carries a plain-language reason.
-
-## Known limits and next steps
-
-- `apps/frontend/src/App.jsx` holds routing and state; pages live in `views/`, shared UI in `components/`, and the API client, session handling and formatting in `lib/`. The browser has no Keycloak dependency: sign-in goes through the users service (see [Keycloak](https://github.com/a-l-a-z-a-r/Socialbook-Explained/blob/main/docs/keycloak.md#login-and-token-refresh)).
-- Routing is duplicated between the Ingress and the Nginx template (see above).
-- Suggestions are computed per request (typically a few milliseconds at course scale, see the `recommendations_compute_seconds` metric). At much larger scale they would be precomputed per reader.
-- Single MongoDB and RabbitMQ instances are availability limits.
-- `/api/internal/*` relies on a shared key and on not being routed publicly. A NetworkPolicy or the optional mesh (`deploy/transport-security`) would add network-level isolation.
-- Deleting a Keycloak account leaves the user's content in MongoDB (see [privacy](https://github.com/a-l-a-z-a-r/Socialbook-Explained/blob/main/docs/privacy.md)).
