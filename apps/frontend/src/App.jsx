@@ -796,7 +796,15 @@ const App = () => {
   const isAdmin = auth.getTokenRoles(getActiveToken()).some((role) => ADMIN_ROLES.includes(role));
 
   if (isAdmin) {
-    return <AdminView displayName={displayName} onRefresh={() => loadFeed()} onLogout={() => signOut()} />;
+    return (
+      <AdminView
+        displayName={displayName}
+        onRefresh={() => loadFeed()}
+        onLogout={() => signOut()}
+        getToken={getActiveToken}
+        currentUser={username || auth.profileFromToken(getActiveToken())?.username || ''}
+      />
+    );
   }
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
