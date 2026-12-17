@@ -2,10 +2,10 @@ replicaCount: 2
 
 image:
   repository: alazar111/socialbook-frontend
-  tag: ad0f41d99581b07f5afcbc75acdfe4217b8b5ff1
+  tag: f80b06b6bef6649eccb17afcf79e01a622bad7cf
   pullPolicy: Always
 
-rolloutId: "ad0f41d99581b07f5afcbc75acdfe4217b8b5ff1"
+rolloutId: "f80b06b6bef6649eccb17afcf79e01a622bad7cf"
 
 service:
   type: ClusterIP
