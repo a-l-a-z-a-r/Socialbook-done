@@ -101,7 +101,9 @@ export class EmailWorker implements OnModuleInit, OnModuleDestroy {
         type: type as 'review.commented' | 'booklist.updated',
         actor,
         message,
-        link: `${appUrl}/notifications`,
+        link: type === 'review.commented' && payload.reviewId
+          ? `${appUrl}/review/${encodeURIComponent(String(payload.reviewId))}`
+          : `${appUrl}/notifications`,
       }));
     }
 

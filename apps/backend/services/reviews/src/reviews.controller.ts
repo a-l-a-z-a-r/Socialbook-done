@@ -94,6 +94,19 @@ export class ReviewsController {
     return this.appService.getReviews();
   }
 
+  /** Where a review lives, so notification and e-mail links can open its book page. */
+  @ApiBearerAuth()
+  @ApiUnauthorizedResponse({ description: 'Missing, invalid or expired access token' })
+  @UseGuards(KeycloakAuthGuard)
+  @Get('reviews/by-id/:id')
+  async getReviewLocation(@Param('id') id: string) {
+    const review = await this.reviewsService.findById(id);
+    if (!review) {
+      throw new HttpException({ error: 'Review not found' }, HttpStatus.NOT_FOUND);
+    }
+    return { id: String(review._id), book: review.book };
+  }
+
   @ApiQuery({ name: 'search', required: false, description: 'Case-insensitive title match' })
   @ApiQuery({ name: 'genre', required: false })
   @ApiQuery({ name: 'sort', required: false, enum: ['popular', 'rating', 'recent', 'title'] })

@@ -29,7 +29,7 @@ export function buildNotificationEmail(input: NotificationEmail): EmailContent {
   const html = `<!doctype html><html><body style="font-family:system-ui,sans-serif;line-height:1.5">
 <p>Hi,</p>
 <p><strong>${escapeHtml(input.actor)}</strong> ${escapeHtml(input.message)} on SocialBook.</p>
-<p><a href="${escapeHtml(input.link)}">Open SocialBook</a></p>
+<p><a href="${escapeHtml(input.link)}">${input.type === 'review.commented' ? 'View the review' : 'Open SocialBook'}</a></p>
 <p style="color:#666;font-size:12px">You get this e-mail because you turned on e-mail notifications in your profile.
 You can turn them off on your profile page at any time.</p>
 </body></html>`;

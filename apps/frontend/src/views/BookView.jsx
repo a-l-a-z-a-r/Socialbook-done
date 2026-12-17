@@ -128,7 +128,7 @@ const BookView = ({
                 const reviewId = review.id || review._id;
                 const comments = Array.isArray(review.comments) ? review.comments : [];
                 return (
-                  <li key={reviewId} className="review">
+                  <li key={reviewId} id={`review-${reviewId}`} className="review">
                     <header className="review-header">
                       <Avatar name={review.user} size="sm" />
                       <div>

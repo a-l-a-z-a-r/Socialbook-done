@@ -2178,3 +2178,20 @@ a.btn {
     gap: 20px 14px;
   }
 }
+
+/* Notifications that open the review they are about */
+.row-link {
+  cursor: pointer;
+}
+.row-link:hover,
+.row-link:focus-visible {
+  background: var(--surface-2, rgba(0, 0, 0, 0.04));
+}
+
+/* The review a notification or e-mail link points at */
+.review-focus {
+  outline: 2px solid var(--accent, #2563eb);
+  outline-offset: 4px;
+  border-radius: 8px;
+  transition: outline-color 0.6s;
+}

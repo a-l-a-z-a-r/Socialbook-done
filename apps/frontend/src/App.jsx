@@ -40,6 +40,7 @@ const App = () => {
   );
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [path, setPath] = useState(window.location.pathname);
+  const [focusReviewId, setFocusReviewId] = useState('');
 
   const [feed, setFeed] = useState([]);
   const [feedSource, setFeedSource] = useState('feed');
@@ -171,6 +172,40 @@ const App = () => {
     setPath(DASHBOARD_PATH);
   }, [path]);
 
+  // /review/:id (links in notifications and e-mails): find the review's book,
+  // open that book page and scroll to the review.
+  useEffect(() => {
+    if (!linkedReviewId || !isAuthenticated) return undefined;
+    let active = true;
+    authFetch(`/reviews/by-id/${encodeURIComponent(linkedReviewId)}`, getActiveToken())
+      .then(({ book }) => {
+        if (!active) return;
+        const target = `/book/${encodeURIComponent(book)}`;
+        setFocusReviewId(linkedReviewId);
+        window.history.replaceState({}, '', target);
+        setPath(target);
+      })
+      .catch(() => {
+        if (!active) return;
+        window.history.replaceState({}, '', '/notifications');
+        setPath('/notifications');
+      });
+    return () => {
+      active = false;
+    };
+  }, [linkedReviewId, isAuthenticated]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!focusReviewId || bookState.loading || !bookState.data) return;
+    const element = document.getElementById(`review-${focusReviewId}`);
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      element.classList.add('review-focus');
+      setTimeout(() => element.classList.remove('review-focus'), 2500);
+    }
+    setFocusReviewId('');
+  }, [focusReviewId, bookState]);
+
   const navigate = (nextPath) => {
     setSidebarOpen(false);
     if (nextPath === path) return;
@@ -183,6 +218,8 @@ const App = () => {
   const profileUsername = profileMatch ? decodeURIComponent(profileMatch[1]) : '';
   const bookMatch = path.match(/^\/book\/(.+)$/);
   const bookTitle = bookMatch ? decodeURIComponent(bookMatch[1]) : '';
+  const reviewLinkMatch = path.match(/^\/review\/([^/]+)$/);
+  const linkedReviewId = reviewLinkMatch ? decodeURIComponent(reviewLinkMatch[1]) : '';
   const isFriendsView = path === '/friends';
   const isNotificationsView = path === '/notifications';
   const isBooklistsView = path === BOOKLISTS_PATH;
@@ -886,7 +923,7 @@ const App = () => {
     page = {
       title: 'Notifications',
       subtitle: 'Replies to your comments and updates to booklists you follow.',
-      body: <NotificationsView state={notificationsState} onRefresh={() => fetchNotifications()} />,
+      body: <NotificationsView state={notificationsState} onRefresh={() => fetchNotifications()} navigate={navigate} />,
     };
   } else if (isFriendsView) {
     page = {
@@ -978,6 +1015,11 @@ const App = () => {
           navigate={navigate}
         />
       ),
+    };
+  } else if (linkedReviewId) {
+    page = {
+      title: 'Opening review…',
+      body: <p className="muted">Finding the review…</p>,
     };
   } else {
     page = {

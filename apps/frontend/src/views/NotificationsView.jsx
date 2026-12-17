@@ -2,7 +2,7 @@ import Icon from '../components/Icon';
 import { Alert, Card, EmptyState, Spinner } from '../components/ui';
 import { formatDateTime, formatRelative } from '../lib/format';
 
-const NotificationsView = ({ state, onRefresh }) => (
+const NotificationsView = ({ state, onRefresh, navigate }) => (
   <Card
     title="Inbox"
     padded={false}
@@ -28,7 +28,20 @@ const NotificationsView = ({ state, onRefresh }) => (
         {state.items.map((item) => {
           const isBooklist = item.type === 'booklist.updated';
           return (
-            <li key={item._id} className="row">
+            <li
+              key={item._id}
+              className={`row${item.reviewId ? ' row-link' : ''}`}
+              {...(item.reviewId && navigate
+                ? {
+                    role: 'link',
+                    tabIndex: 0,
+                    onClick: () => navigate(`/review/${encodeURIComponent(item.reviewId)}`),
+                    onKeyDown: (event) => {
+                      if (event.key === 'Enter') navigate(`/review/${encodeURIComponent(item.reviewId)}`);
+                    },
+                  }
+                : {})}
+            >
               <span className="row-icon">
                 <Icon name={isBooklist ? 'list' : 'message'} size={16} />
               </span>
