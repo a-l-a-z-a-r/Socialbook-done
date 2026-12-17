@@ -3,9 +3,9 @@
   "uid": "socialbook-messaging",
   "editable": true,
   "schemaVersion": 38,
-  "refresh": "30s",
+  "refresh": "10s",
   "time": {
-    "from": "now-1h",
+    "from": "now-15m",
     "to": "now"
   },
   "annotations": {
@@ -90,7 +90,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (queue) (rate(rabbitmq_queue_exchange_messages_published_total{queue!~\".*dead-letter\"}[2m]))",
+          "expr": "sum by (queue) (rate(rabbitmq_queue_exchange_messages_published_total{queue!~\".*dead-letter\"}[1m]))",
           "legendFormat": "{{queue}}",
           "refId": "A"
         }
@@ -164,32 +164,32 @@
       },
       "targets": [
         {
-          "expr": "sum(rate(rabbitmq_global_messages_received_total[2m]))",
+          "expr": "sum(rate(rabbitmq_global_messages_received_total[1m]))",
           "legendFormat": "published",
           "refId": "A"
         },
         {
-          "expr": "sum(rate(rabbitmq_global_messages_routed_total[2m]))",
+          "expr": "sum(rate(rabbitmq_global_messages_routed_total[1m]))",
           "legendFormat": "routed",
           "refId": "B"
         },
         {
-          "expr": "sum(rate(rabbitmq_global_messages_delivered_total[2m]))",
+          "expr": "sum(rate(rabbitmq_global_messages_delivered_total[1m]))",
           "legendFormat": "delivered",
           "refId": "C"
         },
         {
-          "expr": "sum(rate(rabbitmq_global_messages_acknowledged_total[2m]))",
+          "expr": "sum(rate(rabbitmq_global_messages_acknowledged_total[1m]))",
           "legendFormat": "acked",
           "refId": "D"
         },
         {
-          "expr": "sum(rate(rabbitmq_global_messages_redelivered_total[2m]))",
+          "expr": "sum(rate(rabbitmq_global_messages_redelivered_total[1m]))",
           "legendFormat": "redelivered",
           "refId": "E"
         },
         {
-          "expr": "sum(rate(rabbitmq_global_messages_dead_lettered_rejected_total[2m]))",
+          "expr": "sum(rate(rabbitmq_global_messages_dead_lettered_rejected_total[1m]))",
           "legendFormat": "dead-lettered",
           "refId": "F"
         }
@@ -228,7 +228,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (topic) (rate(socialbook_events_published_total{result=\"ok\"}[2m]))",
+          "expr": "sum by (topic) (rate(socialbook_events_published_total{result=\"ok\"}[1m]))",
           "legendFormat": "{{topic}}",
           "refId": "A"
         }
@@ -253,7 +253,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (queue, result) (rate(socialbook_messages_handled_total[2m]))",
+          "expr": "sum by (queue, result) (rate(socialbook_messages_handled_total[1m]))",
           "legendFormat": "{{queue}} {{result}}",
           "refId": "A"
         }
@@ -279,7 +279,7 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum by (le, queue) (rate(socialbook_message_age_seconds_bucket[2m])))",
+          "expr": "histogram_quantile(0.95, sum by (le, queue) (rate(socialbook_message_age_seconds_bucket[1m])))",
           "legendFormat": "{{queue}}",
           "refId": "A"
         }
@@ -305,7 +305,7 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum by (le, queue) (rate(socialbook_message_handle_seconds_bucket[2m])))",
+          "expr": "histogram_quantile(0.95, sum by (le, queue) (rate(socialbook_message_handle_seconds_bucket[1m])))",
           "legendFormat": "{{queue}}",
           "refId": "A"
         }
@@ -343,7 +343,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (result) (rate(import_jobs_total[2m]))",
+          "expr": "sum by (result) (rate(import_jobs_total[1m]))",
           "legendFormat": "{{result}}",
           "refId": "A"
         }
@@ -374,7 +374,7 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(import_job_duration_seconds_bucket[2m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(import_job_duration_seconds_bucket[1m])))",
           "legendFormat": "p95",
           "refId": "A"
         }
@@ -399,7 +399,7 @@
       },
       "targets": [
         {
-          "expr": "sum(rate(import_books_upserted_total[2m]))",
+          "expr": "sum(rate(import_books_upserted_total[1m]))",
           "legendFormat": "books/s",
           "refId": "A"
         }
@@ -424,12 +424,12 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(feed_fanout_recipients_bucket{kind=\"review\"}[2m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(feed_fanout_recipients_bucket{kind=\"review\"}[1m])))",
           "legendFormat": "p95",
           "refId": "A"
         },
         {
-          "expr": "sum(rate(feed_fanout_recipients_sum{kind=\"review\"}[2m])) / sum(rate(feed_fanout_recipients_count{kind=\"review\"}[2m]))",
+          "expr": "sum(rate(feed_fanout_recipients_sum{kind=\"review\"}[1m])) / sum(rate(feed_fanout_recipients_count{kind=\"review\"}[1m]))",
           "legendFormat": "average",
           "refId": "B"
         }
@@ -453,7 +453,7 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(feed_fanout_lag_seconds_bucket[2m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(feed_fanout_lag_seconds_bucket[1m])))",
           "legendFormat": "p95",
           "refId": "A"
         }
@@ -478,12 +478,12 @@
       },
       "targets": [
         {
-          "expr": "sum by (kind) (rate(feed_timeline_entries_written_total[2m]))",
+          "expr": "sum by (kind) (rate(feed_timeline_entries_written_total[1m]))",
           "legendFormat": "{{kind}}",
           "refId": "A"
         },
         {
-          "expr": "sum(rate(feed_entries_hidden_total[2m]))",
+          "expr": "sum(rate(feed_entries_hidden_total[1m]))",
           "legendFormat": "hidden (flagged)",
           "refId": "B"
         }
@@ -508,7 +508,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (source, verdict) (rate(moderation_verdicts_total[2m]))",
+          "expr": "sum by (source, verdict) (rate(moderation_verdicts_total[1m]))",
           "legendFormat": "{{source}} {{verdict}}",
           "refId": "A"
         }
@@ -562,7 +562,7 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(search_index_lag_seconds_bucket[2m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(search_index_lag_seconds_bucket[1m])))",
           "legendFormat": "p95",
           "refId": "A"
         }
@@ -587,7 +587,7 @@
       },
       "targets": [
         {
-          "expr": "sum(rate(search_index_batch_size_sum[2m])) / sum(rate(search_index_batch_size_count[2m]))",
+          "expr": "sum(rate(search_index_batch_size_sum[1m])) / sum(rate(search_index_batch_size_count[1m]))",
           "legendFormat": "average",
           "refId": "A"
         },
@@ -616,7 +616,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (operation) (rate(search_documents_indexed_total[2m]))",
+          "expr": "sum by (operation) (rate(search_documents_indexed_total[1m]))",
           "legendFormat": "{{operation}}",
           "refId": "A"
         }
@@ -641,7 +641,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (result) (rate(cover_thumbnails_total[2m]))",
+          "expr": "sum by (result) (rate(cover_thumbnails_total[1m]))",
           "legendFormat": "{{result}}",
           "refId": "A"
         }
@@ -672,12 +672,12 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(cover_download_seconds_bucket[2m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(cover_download_seconds_bucket[1m])))",
           "legendFormat": "download",
           "refId": "A"
         },
         {
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(cover_resize_seconds_bucket[2m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(cover_resize_seconds_bucket[1m])))",
           "legendFormat": "resize (CPU)",
           "refId": "B"
         }
@@ -726,7 +726,7 @@
       },
       "targets": [
         {
-          "expr": "sum(increase(digest_events_published_total[5m]))",
+          "expr": "sum(increase(digest_events_published_total[1m]))",
           "legendFormat": "per 5 min",
           "refId": "A"
         },
@@ -755,7 +755,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (type, result) (rate(email_notifications_total[2m]))",
+          "expr": "sum by (type, result) (rate(email_notifications_total[1m]))",
           "legendFormat": "{{type}} {{result}}",
           "refId": "A"
         }

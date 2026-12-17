@@ -15,7 +15,7 @@
       "id": 1,
       "targets": [
         {
-          "expr": "sum(rate(http_requests_total[5m])) by (service)",
+          "expr": "sum(rate(http_requests_total{route!~\".*(health|metrics).*\"}[1m])) by (service)",
           "legendFormat": "{{service}}",
           "refId": "A"
         }
@@ -34,7 +34,7 @@
       "id": 2,
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le, service))",
+          "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{route!~\".*(health|metrics).*\"}[1m])) by (le, service))",
           "legendFormat": "{{service}} p95",
           "refId": "A"
         }
@@ -53,7 +53,7 @@
       "id": 3,
       "targets": [
         {
-          "expr": "sum(rate(http_requests_total{status_code=~\"5..\"}[5m])) by (service) / sum(rate(http_requests_total[5m])) by (service)",
+          "expr": "sum(rate(http_requests_total{route!~\".*(health|metrics).*\", status_code=~\"5..\"}[1m])) by (service) / sum(rate(http_requests_total{route!~\".*(health|metrics).*\"}[1m])) by (service)",
           "legendFormat": "{{service}}",
           "refId": "A"
         }
@@ -72,7 +72,7 @@
       "id": 4,
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum(rate(recommendations_compute_seconds_bucket[5m])) by (le, outcome))",
+          "expr": "histogram_quantile(0.95, sum(rate(recommendations_compute_seconds_bucket[1m])) by (le, outcome))",
           "legendFormat": "{{outcome}}",
           "refId": "A"
         }
@@ -91,7 +91,7 @@
       "id": 5,
       "targets": [
         {
-          "expr": "sum(rate(email_notifications_total[5m])) by (result)",
+          "expr": "sum(rate(email_notifications_total[1m])) by (result)",
           "legendFormat": "{{result}}",
           "refId": "A"
         }
@@ -110,7 +110,7 @@
       "id": 6,
       "targets": [
         {
-          "expr": "sum(rate(recommendations_rating_events_total[5m])) by (result)",
+          "expr": "sum(rate(recommendations_rating_events_total[1m])) by (result)",
           "legendFormat": "{{result}}",
           "refId": "A"
         }
@@ -123,5 +123,10 @@
   "style": "dark",
   "title": "Socialbook Overview",
   "version": 1,
-  "uid": "socialbook-overview"
+  "uid": "socialbook-overview",
+  "refresh": "10s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  }
 }
